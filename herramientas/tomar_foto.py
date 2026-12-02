@@ -12,6 +12,7 @@ Uso desde la raíz del proyecto:
     .\.venv\Scripts\python herramientas/tomar_foto.py
     .\.venv\Scripts\python herramientas/tomar_foto.py http://IP_DEL_CELULAR:4747/video
     .\.venv\Scripts\python herramientas/tomar_foto.py 1        # DroidCam Client (cámara 1)
+    .\.venv\Scripts\python herramientas/tomar_foto.py --preguntar   # y luego preguntas en español
 """
 from __future__ import annotations
 
@@ -70,6 +71,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Foto con DroidCam (guardar o repetir) y análisis en el notebook")
     ap.add_argument("--solo-notebook", metavar="FOTO", help=argparse.SUPPRESS)   # uso interno
     ap.add_argument("--sin-notebook", action="store_true", help="solo guardar la foto, sin analizarla")
+    ap.add_argument("--preguntar", action="store_true",
+                    help="después del resumen, hacer preguntas en lenguaje natural sobre la foto")
     ap.add_argument("origen", nargs="?", default=cfg.ORIGEN_CELULAR, help="índice de cámara o URL")
     a = ap.parse_args()
     if a.solo_notebook:                                 # proceso hijo: solo ejecuta el notebook
@@ -107,6 +110,9 @@ def main() -> int:
         print(resumen.texto_resumen(analisis))
         resumen.guardar_resumen(analisis)
         _mostrar(resumen.imagen_resultado(analisis), resumen.guardar_imagen_resultado(analisis).name)
+        if a.preguntar:                                 # mientras tanto el notebook se sigue escribiendo
+            from agrovision import consultas
+            consultas.conversar_en_terminal(consultas.Resultados.desde_analisis(analisis))
     except Exception as e:                              # noqa: BLE001
         print(f"No se pudo calcular el resumen ({type(e).__name__}: {e}).")
     if nb_proc.poll() is None:

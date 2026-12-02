@@ -751,6 +751,7 @@ def partir_por_color(c: np.ndarray, lab: np.ndarray, area_min: float,
     lado = max(9, int(0.04 * max(w, h)) | 1)
     salida = []
     for k in (2, 3):
+        cv2.setRNGSeed(0)                   # mismo resultado siempre (k-medias++ es aleatorio)
         _, etiq, centros = cv2.kmeans(px, k, None, criterio, 2, cv2.KMEANS_PP_CENTERS)
         if min(float(np.linalg.norm(centros[i] - centros[j]))
                for i in range(k) for j in range(i + 1, k)) < dist_min:

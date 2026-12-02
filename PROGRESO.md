@@ -3,6 +3,53 @@
 *Actualizado: 2 de diciembre de 2026. Lo más reciente va
 primero; debajo está la bitácora de cada sesión.*
 
+## 2 de diciembre (tarde): preguntas en lenguaje natural sobre los resultados
+
+**Qué se hizo.** Con la visión ya validada (60/66 frutos en las 13 fotos mezcladas reales con un modelo que no
+las vio), se agregó la parte de lenguaje natural que se había propuesto: **preguntas en español sobre el
+resultado de una foto**, escritas como se hablan, respondidas solo con los datos medidos y sin internet
+(`agrovision/consultas.py`). Se decidió hacerlo con reglas y no con un modelo de lenguaje externo: funciona sin
+red ni clave de API (sirve en la sustentación), es reproducible y no puede inventar números.
+
+**Cómo se usa**
+* `herramientas/preguntar.py <foto>` (conversación en la terminal; `-p "pregunta"` para preguntas sueltas).
+* `analizar_foto.py <foto> --preguntar` y `tomar_foto.py --preguntar`: después del resumen.
+* `EJECUTAR.bat`, opción 5 (y las opciones 2 y 3 terminan ofreciendo preguntas).
+* Notebook, sección 1.3 (lista `PREGUNTAS`).
+
+**Qué entiende.** 16 intenciones sobre los frutos: conteo (con filtros de fruta, etapa, negación, tamaño, umbral
+en cm o en % de seguridad), presencia, lista, medida (y promedio/total), superlativos (más grande, largo, grueso,
+maduro, seguro, a la derecha/arriba), madurez, verificación sí/no («¿el mango está maduro?», «¿todos los tomates
+están maduros?»), porcentaje, comparación entre frutas, prioridad de consumo (qué comer primero, qué se puede
+guardar), posición, seguridad del reconocimiento, cómo se midió (cédula o altura fija), frutos cortados por el
+borde, detalle de un fruto y resumen; además ayuda, saludos, peso (dice que no lo mide), tiempo de análisis y
+frutas que no reconoce. Sinónimos (plátano, guineo, banana; biche, pintón, pasado, «listo para comer»; manzana
+roja), sin tildes, mayúsculas, abreviaturas («q») y errores de escritura («mansanas», «kuantos»). La conversación
+recuerda la fruta o el fruto del que se hablaba y parte «¿cuántos mangos hay y cuánto miden?» en dos preguntas.
+
+**Cómo se midió** (`herramientas/evaluar_consultas.py`, 306 preguntas sobre 6 fotos reales, cada una con la
+intención esperada y los datos que debe traer la respuesta):
+
+| Grupo | Preguntas | Primera medición (antes de ajustar con ese grupo) | Ahora |
+|---|---|---|---|
+| Desarrollo (con el que se escribieron las reglas) | 111 | — | 111/111 |
+| Prueba | 68 | **95.6 %** (65/68) | 68/68 |
+| Validación (escrito después, frases nuevas) | 65 | **89.2 %** (58/65) | 65/65 |
+| Final (escrito después, frases nuevas) | 62 | **90.3 %** (56/62; una era un error de la expectativa) | 62/62 |
+
+Es decir: con preguntas que el sistema no había visto, **~9 de cada 10** se entienden y se responden con los
+datos correctos. Los errores encontrados en cada grupo se corrigieron (negación con «estén», «¿cuál es el tomate
+pintón?», «¿en qué parte de la foto?», «¿las medidas son confiables?», dos preguntas en una frase...) y los 4
+grupos quedaron como pruebas automáticas. Cuando no entiende, lo dice y da ejemplos; nunca responde con datos
+inventados.
+
+**Arreglo en la visión.** La separación por color usaba k-medias con la semilla aleatoria global de OpenCV: el
+resultado de una foto podía cambiar según lo que se hubiera analizado antes en el mismo proceso (el plátano de
+`cedula_juntas_1` salía a veces en 2 trozos). Ahora la semilla es fija y el resultado siempre es el mismo (la
+prueba exigente sigue en 60/66).
+
+**Pruebas:** 53 (13 nuevas de lenguaje natural). Notebook y HTML ejecutados de nuevo con `cedula_juntas_1.jpeg`.
+
 ## 2 de diciembre: fotos propias de manzana, mango y frutas mezcladas; repositorio sin datos personales
 
 **Fotos nuevas** (de `Downloads\Imagenes_Agrovision`, copiadas a `data/imagenes/` con nombres ordenados):
@@ -65,7 +112,7 @@ color, forma de un fruto en mm, fotos reales con las 4 frutas). Notebook y HTML 
 `cedula_juntas_1.jpeg` (5 frutos: mango, plátano sobremaduro, tomate, manzana roja y verde; cédula tapada).
 
 **Siguiente paso**
-* Lenguaje natural sobre los resultados (por definir con el equipo: modelo de lenguaje por internet o reglas).
+* Lenguaje natural: hecho (ver la entrada de la tarde).
 * Medir 5-10 frutos con regla y llenar `data/medidas_reales.csv` (error de la medida en cm).
 * Para frutos nuevos: fotos con otras manzanas verdes y tomates de otros tamaños, y en otros fondos (mesa, silla).
 

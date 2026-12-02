@@ -2,9 +2,11 @@ r"""Analiza una foto YA GUARDADA (sin cámara): reconoce la fruta, cuenta, madur
 
     .\.venv\Scripts\python herramientas/analizar_foto.py data/imagenes/mangos.jpg
     .\.venv\Scripts\python herramientas/analizar_foto.py mangos.jpg --sin-ventana
+    .\.venv\Scripts\python herramientas/analizar_foto.py cedula_juntas_1.jpeg --preguntar
 
 Imprime el resumen en la terminal, guarda la imagen del resultado en
-resultados/detecciones/ y (salvo --sin-ventana) la muestra en una ventana.
+resultados/detecciones/ y (salvo --sin-ventana) la muestra en una ventana. Con
+--preguntar, después se pueden hacer preguntas en español sobre la foto ("salir" termina).
 """
 from __future__ import annotations
 
@@ -21,6 +23,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Analiza una foto guardada (sin cámara)")
     ap.add_argument("foto", help="ruta de la foto, o solo el nombre si está en data/imagenes")
     ap.add_argument("--sin-ventana", action="store_true", help="no abrir la ventana con el resultado")
+    ap.add_argument("--preguntar", action="store_true",
+                    help="después del resumen, hacer preguntas en lenguaje natural sobre la foto")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -48,6 +52,9 @@ def main() -> int:
         cv2.imshow(ventana, cv2.resize(img, None, fx=f, fy=f))
         cv2.waitKey(0)
         cv2.destroyAllWindows()
+    if a.preguntar:
+        from agrovision import consultas
+        consultas.conversar_en_terminal(consultas.Resultados.desde_analisis(analisis))
     return 0
 
 

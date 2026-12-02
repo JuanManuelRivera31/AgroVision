@@ -2,7 +2,7 @@
 
 **Sistema inteligente de detección, conteo, estimación de tamaño y clasificación de madurez de frutos mediante visión computacional estereoscópica.**
 
-Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura; en una manzana verde, *Verde* solo dice que es verde).
+Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Sobre el resultado se pueden hacer **preguntas en español** («¿cuántas manzanas maduras hay?», «¿cuánto mide el plátano?», «¿cuál debo comer primero?»). Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura; en una manzana verde, *Verde* solo dice que es verde).
 
 ---
 
@@ -42,6 +42,8 @@ AgroVision/
 │                             evaluar_reconocedor.py (mide con fotos no vistas),
 │                             generar_mezclas.py (escenas mezcladas sintéticas),
 │                             ocultar_cedula.py (tapa los datos de la cédula en fotos),
+│                             preguntar.py (preguntas en español sobre una foto),
+│                             evaluar_consultas.py (mide las respuestas en lenguaje natural),
 │                             banco.py y buscar_parametros.py (ajustar un perfil),
 │                             probar_camara.py y revisar_tablero.py
 ├── agrovision/               Código reutilizable
@@ -52,6 +54,7 @@ AgroVision/
 │   ├── reconocimiento.py     Reconocimiento POR OBJETO (varias frutas, no_fruta), entrenamiento
 │   ├── referencia.py         Cédula de referencia: detección, homografía y medidas en mm
 │   ├── resumen.py            Análisis completo de una foto (frutas, madurez, cm) y resumen
+│   ├── consultas.py          Preguntas en lenguaje natural (español) sobre el resultado
 │   ├── caracteristicas.py    Descriptores geométricos y de color por tomate
 │   ├── clasificacion.py      Reglas de madurez + SVM / k-NN / árbol
 │   ├── estereo.py            Calibración, stereoCalibrate, rectificación, SGBM, 3D
@@ -84,6 +87,34 @@ AgroVision/
 4. Las Etapas 2 a 4 muestran paso a paso la segmentación de la fruta principal; la Etapa 7 mide con la cédula.
 
 **Foto directa con el celular (DroidCam):** `.\.venv\Scripts\python herramientas/tomar_foto.py` abre la cámara; ESPACIO toma la foto y `g`/ENTER la guarda (`r` repite). Al guardar, el sistema reconoce cada fruto, cuenta, clasifica la madurez y mide, **imprime el resumen en la terminal** y escribe el análisis completo en `AgroVision.ipynb` sin tener que ejecutarlo (con `--sin-notebook` solo guarda la foto). Con la cédula en la foto los cm salen de ella; **sin cédula** el tamaño es aproximado (celular a la altura `ALTURA_CELULAR_CM` de `agrovision/config.py`) y el resumen lo advierte. La IP está en `celular.txt`. Una foto guardada se analiza con `herramientas/analizar_foto.py <foto>`.
+
+### Preguntas en lenguaje natural
+
+Sobre el resultado de una foto se pueden hacer **preguntas en español, escritas como se hablan**, sin internet:
+
+```powershell
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg            # conversación («salir» termina)
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg -p "¿cuántas manzanas hay?" -p "¿y cuánto miden?"
+.\.venv\Scripts\python herramientas\analizar_foto.py cedula_juntas_1.jpeg --preguntar   # resumen + preguntas
+.\.venv\Scripts\python herramientas\tomar_foto.py --preguntar                           # foto nueva + preguntas
+```
+
+También en la sección 1.3 del notebook (lista `PREGUNTAS`) y en la opción 5 de `EJECUTAR.bat`. Ejemplo con `cedula_juntas_1.jpeg`:
+
+```
+Pregunta : ¿Cuántos frutos están maduros?
+Respuesta: Hay 3 frutos maduros: el mango (fruto 1), el tomate (fruto 3) y la manzana (fruto 4). Además hay un fruto sobremaduro: el banano (fruto 2).
+Pregunta : ¿Cuánto mide el plátano?
+Respuesta: El plátano (fruto 2) mide 20,8 cm de largo (siguiendo su curva) y 6,3 cm de grosor.
+Pregunta : ¿Cuál es la fruta más grande?
+Respuesta: La fruta más grande es el mango (fruto 1): 13,7 cm de largo y 9,4 cm de grosor (diámetro equivalente 11,1 cm).
+Pregunta : ¿Dónde está?
+Respuesta: El mango (fruto 1) está arriba al centro.
+Pregunta : ¿Cuál debo comer primero?
+Respuesta: Consumir primero el banano (fruto 2): está sobremaduro. Después, los maduros: el mango (fruto 1), el tomate (fruto 3) y la manzana (fruto 4). Pueden esperar: la manzana (fruto 5, verde).
+```
+
+Entiende: cuántos hay (de una fruta, de una etapa, que no estén maduros, que midan más de X cm, con más del 90 % de seguridad), si hay alguno, cuáles son, cuánto miden (y en promedio), el más grande / largo / maduro / seguro / a la derecha, la madurez de una fruta, «¿el mango está maduro?», porcentajes, comparaciones («¿hay más manzanas que tomates?»), qué consumir primero o guardar, dónde está cada fruto, la seguridad del reconocimiento, cómo se midió (cédula o altura fija), frutos cortados por el borde, el detalle de un fruto («háblame del fruto 3», «el tercer plátano») y un resumen. Sinónimos y forma de hablar: plátano / guineo / banana, biche, pintón, pasado, «listo para comer», manzana roja; sin tildes, en mayúsculas y con errores de escritura («cuantas mansanas ay»). Recuerda el tema: «¿cuántos mangos hay?» → «¿y cuánto miden?» → «¿dónde está?». Lo que el sistema no mide (el peso) o no reconoce (peras, naranjas) lo dice; nunca inventa un número.
 
 ### Seguir entrenando con fotos propias
 El reconocedor mejora con fotos de la misma cámara y del mismo lugar donde se usa. **Lo que más falta hoy: fotos reales de manzana y de mango** (las de manzana son de internet) y fotos reales con frutas mezcladas.
@@ -156,6 +187,8 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 
 **Estéreo (sin tablero):** K por focal equivalente / campo de visión → `cv2.findEssentialMat`+`cv2.recoverPose` (R, dirección de T; escala = línea base medida) → `cv2.stereoRectify` + `cv2.initUndistortRectifyMap` + `cv2.remap` → `cv2.StereoSGBM` → `cv2.reprojectImageTo3D` (Z = f·B/d). Tamaño físico = tamaño_px · Z / f usando la mediana de Z dentro de cada fruto.
 
+**Preguntas en lenguaje natural (`consultas.py`):** sin internet ni modelos externos. (1) Se normaliza el texto (minúsculas, sin tildes, abreviaturas, errores de escritura corregidos con `difflib` contra el vocabulario, palabras comunes protegidas). (2) Se extrae lo que se pregunta (`Consulta`): frutas y sinónimos (con la palabra que usó el usuario para responder igual), etapas y colores, negación, número u ordinal de fruto, umbrales con unidades (cm, mm, %), superlativos, medida (largo / grosor / diámetro / área), promedio o total, posición y tamaño relativo. (3) La intención sale de reglas en orden de prioridad (16 intenciones sobre los frutos, más ayuda, saludo, peso, tiempo, frutas no reconocidas y «no entendí»). (4) La respuesta se arma solo con la tabla del análisis (`Resultados`: cm y posición 0-1 de cada fruto), con concordancia de género y número. `Conversacion` recuerda la fruta, los frutos o el ganador del superlativo anterior, y parte «¿cuántos mangos hay y cuánto miden?» en dos preguntas. Evaluación (`evaluar_consultas.py`): 306 preguntas con la intención y los datos esperados, sobre 6 fotos reales.
+
 ## 5. Estado del proyecto
 
 | Componente | Implementado | Verificado | Cómo se verificó / qué falta |
@@ -174,6 +207,7 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 | Captura PC + celular | ✅ | ✅ webcam · ⏳ celular | Webcam del PC probada con `probar_camara.py` (720p a 8 FPS, 480p a 30 FPS). Falta conectar el celular |
 | Evaluación (conteo, P/R, confusión, errores) | ✅ | ✅ | `herramientas/evaluar_reconocedor.py` (validación cruzada por foto); falta comparar los cm con medidas de regla (`data/medidas_reales.csv`) |
 | Medida con la cédula | ✅ | ✅ sintético · ✅ 43 fotos reales | Sintético: disco de 60 mm medido ±3 %, escala de la tarjeta ±2 % con giros de 0°, 8° y 85°, tapada en parte por un fruto y con la foto inclinada. Real: cédula hallada en las 43 fotos con cédula (también con un tomate encima o la foto inclinada) y en ninguna de las 75 sin cédula; los mismos 5 tomates fotografiados 7 veces dan el mismo diámetro ±1.5 %. Tapar los datos de la cédula no cambia la escala (≤ 0.013 %). **Falta comparar con regla** |
+| Preguntas en lenguaje natural | ✅ | ✅ 306 preguntas | En tres grupos de preguntas nuevos, medidos antes de ajustar las reglas con ellos: 95.6 % (n = 68), 89.2 % (n = 65) y 90.3 % (n = 62) entendidas y respondidas con los datos correctos; corregidos esos errores, las 306 pasan (pruebas automáticas). Es un sistema de reglas: una forma de preguntar muy distinta puede no entenderse (entonces lo dice y da ejemplos) |
 | Reconocimiento por objeto (frutas mezcladas, no_fruta) | ✅ | ✅ fotos no vistas | 13 fotos reales con frutas mezcladas, con un modelo que no las vio: 60/66 frutos bien (91 %), 6 objetos de más. Ver la tabla "Reconocimiento" abajo |
 
 "Sintético" = imágenes generadas por las pruebas en `tests/` con geometría y colores conocidos. Comprueban que el código calcula correctamente; **no son resultados del sistema sobre tomates reales**.

@@ -1,6 +1,6 @@
 # AgroVisión — Guía de instalación y de prueba
 
-Sistema en **Python + OpenCV clásico** que, a partir de una foto, **reconoce cada fruto por separado** (aunque haya varias frutas mezcladas), **cuenta** los frutos, clasifica su **madurez** y mide su **tamaño en centímetros usando la cédula** como referencia. Los objetos que no son fruto (mesa, silla, caja, tela) se descartan.
+Sistema en **Python + OpenCV clásico** que, a partir de una foto, **reconoce cada fruto por separado** (aunque haya varias frutas mezcladas), **cuenta** los frutos, clasifica su **madurez** y mide su **tamaño en centímetros usando la cédula** como referencia. Los objetos que no son fruto (mesa, silla, caja, tela) se descartan. Sobre el resultado se pueden hacer **preguntas en español** («¿cuántas manzanas maduras hay?», «¿cuánto mide el plátano?»), sin internet.
 
 **Frutas con las que trabaja:** 🍅 **tomate** · 🍌 **banano / plátano** · 🥭 **mango** · 🍎 **manzana**
 (cada una tiene su perfil en `perfiles/<fruta>.json`).
@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 40 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 53 pruebas | ~1 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -130,7 +130,8 @@ Esto es lo mínimo para evaluar el trabajo. Haga **doble clic en `EJECUTAR.bat`*
  2  Analizar una foto guardada y ver el resumen en pantalla
  3  Tomar una foto con el celular (DroidCam) y analizarla
  4  Correr las pruebas automaticas
- 5  Salir
+ 5  Preguntar en espanol sobre una foto (lenguaje natural)
+ 6  Salir
 ```
 
 ### Opción 2 — Analizar una foto (la más directa)
@@ -175,9 +176,33 @@ Escriba **1**, ENTER. Se abre el navegador con `AgroVision.ipynb` (sin usar cám
 
 Para analizar otra foto en el notebook, cambie en la primera celda de código `NOMBRE_IMAGEN = None` por, por ejemplo, `NOMBRE_IMAGEN = "cedula_banano_mesa_2.jpeg"`.
 
+### Opción 5 — Preguntas en español sobre una foto (lenguaje natural)
+
+Escriba **5**, ENTER, y el nombre de una foto (p. ej. `cedula_juntas_1.jpeg`). Se analiza la foto y luego se escriben preguntas como se hablan; **salir** termina. Las opciones 2 y 3 también terminan ofreciendo preguntas. Directo por terminal:
+
+```powershell
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg
+.\.venv\Scripts\python herramientas\preguntar.py mango_mochila_1.jpeg -p "¿cuántos mangos hay?" -p "¿cuál es el más grande?"
+```
+
+Preguntas de ejemplo (funcionan sin tildes, en mayúsculas o con errores de escritura):
+
+| Para saber... | Escriba, por ejemplo |
+|---|---|
+| Cuántos hay | ¿cuántas frutas hay? · ¿cuántas manzanas maduras hay? · ¿cuántos plátanos no están maduros? · ¿cuántos miden más de 10 cm? |
+| Qué hay | ¿qué frutas hay? · ¿cuáles están verdes? · ¿hay algún mango pintón? · lista los frutos con su madurez |
+| Medidas | ¿cuánto mide el plátano? · diámetro promedio de los tomates · ¿qué tan grande es la manzana verde? |
+| El mayor / menor | ¿cuál es la fruta más grande? · ¿el plátano más largo? · ¿cuál es el más maduro? · ¿cuál está más a la derecha? |
+| Madurez | ¿en qué estado está el mango? · ¿el tomate está maduro? · ¿qué porcentaje está maduro? |
+| Decidir | ¿cuál debo comer primero? · ¿cuáles se pueden guardar? · ¿hay más manzanas que tomates? |
+| Un fruto | ¿dónde está la manzana verde? · háblame del fruto 3 · ¿qué tan seguro estás del mango? |
+| La foto | resume la foto · ¿cómo mediste? · ¿hay frutos cortados por el borde? |
+
+Recuerda de qué se hablaba: «¿cuántos mangos hay?» y luego «¿y cuánto miden?» o «¿dónde está?». Lo que el sistema no mide (el peso) o no reconoce (otras frutas) lo dice; nunca inventa un número. Con «ayuda» muestra ejemplos.
+
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 40 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
+Corre las 53 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
 
 ---
 
@@ -320,11 +345,11 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `requirements.txt` | Librerías con versiones exactas |
 | `agrovision/` | Código del sistema (segmentación, reconocimiento por objeto, cédula y medidas, madurez, estéreo) |
 | `perfiles/` | Un `.json` por fruta: tomate, banano, mango, manzana |
-| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `ocultar_cedula.py` (tapar los datos de la cédula en fotos copiadas a mano), `probar_camara.py` |
+| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `preguntar.py` (preguntas en español), `evaluar_consultas.py` (medir las respuestas), `ocultar_cedula.py` (tapar los datos de la cédula en fotos copiadas a mano), `probar_camara.py` |
 | `data/imagenes/` | Fotos de prueba y de referencia (`cedula_*`: fotos propias con la cédula) |
 | `data/entrenamiento/` | Fotos solo para entrenar: Wikimedia Commons (créditos en `creditos.csv`) y escenas mezcladas sintéticas (`mezclas/`) |
 | `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
 | `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 40 pruebas automáticas |
+| `tests/` | 53 pruebas automáticas (13 de las preguntas en lenguaje natural) |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |
