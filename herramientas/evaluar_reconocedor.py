@@ -56,7 +56,8 @@ def evaluar_imagen(tarea: tuple) -> list[dict]:
     if img is None:
         img = rec.cargar_imagen(cfg.ruta_imagen(nombre))
     a = resumen.analizar_imagen(img, nombre, modelo=m["modelo"], columnas=m["columnas"])
-    esc = a.deteccion.escala
+    # Escala foto original -> resolución de trabajo (la de las cajas detectadas).
+    esc = max(a.imagen.shape[:2]) / max(img.shape[:2])
     gt = [(tuple(int(round(v * esc)) for v in c[:4]), c[4], c[5]) for c in cajas
           if c[4] not in (rec.NO_FRUTA, rec.IGNORAR)]
     ign = [tuple(int(round(v * esc)) for v in c[:4]) for c in cajas if c[4] == rec.IGNORAR]
@@ -110,7 +111,10 @@ def reportar(d: pd.DataFrame, titulo: str) -> None:
     if len(enc):
         print("Confusión de fruta (frutos encontrados):")
         print(pd.crosstab(enc["real"], enc["pred"]).to_string())
+    # Solo etapas de madurez de verdad ("Fruto" en anotaciones viejas no es una etapa).
+    etapas = {f: set(cfg.cargar_perfil(f).madurez.categorias) for f in cfg.listar_perfiles()}
     mad = d[(d["real"] == d["pred"]) & d["madurez_real"].notna()]
+    mad = mad[[m in etapas.get(f, set()) for f, m in zip(mad["real"], mad["madurez_real"])]]
     if len(mad):
         print(f"MADUREZ (frutos bien reconocidos con etapa anotada): exactitud "
               f"{np.mean(mad['madurez_real'] == mad['madurez_pred']):.3f} (n = {len(mad)})")

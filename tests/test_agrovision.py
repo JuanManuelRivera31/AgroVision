@@ -654,6 +654,26 @@ def test_platano_oscuro_pegado_a_un_mango_se_separa_por_color():
     assert partir_por_color(cs[0], cv2.cvtColor(liso, cv2.COLOR_BGR2LAB), area_min=2000) == []
 
 
+def test_forma_de_un_solo_fruto_en_mm():
+    """Dos partes de un plátano juntas miden lo que UN plátano; dos plátanos o dos
+    tomates juntos no (se usa para unir partes de un fruto, no frutos vecinos)."""
+    from agrovision import referencia as ref
+    from agrovision.reconocimiento import _forma_de_un_fruto
+    from agrovision.segmentacion import Deteccion
+    t = ref.detectar_tarjeta(_escena_con_tarjeta(3.0, 0.0))          # 3 px por mm
+
+    def det(ancho_mm, alto_mm):
+        w, h = int(ancho_mm * 3), int(alto_mm * 3)
+        c = np.array([[[0, 0]], [[w, 0]], [[w, h]], [[0, h]]], np.int32) + 500
+        return Deteccion(1, c, (500, 500, w, h), np.full((h, w), 255, np.uint8), 1.0, False)
+
+    assert _forma_de_un_fruto(det(180, 45), "banano", t)              # un plátano
+    assert not _forma_de_un_fruto(det(180, 95), "banano", t)          # dos plátanos lado a lado
+    assert _forma_de_un_fruto(det(68, 64), "tomate", t)               # un tomate
+    assert not _forma_de_un_fruto(det(130, 65), "tomate", t)          # dos tomates juntos
+    assert not _forma_de_un_fruto(det(68, 64), "tomate", None)        # sin cédula no se decide
+
+
 def test_etiquetar_candidatos_contra_cajas_anotadas():
     from agrovision.reconocimiento import etiquetar
     gt = [((100, 100, 100, 100), "tomate"), ((400, 100, 80, 200), "banano"), ((700, 100, 50, 50), "ignorar")]

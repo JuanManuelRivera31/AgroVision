@@ -3,7 +3,7 @@ cedula_juntas_1.jpeg,manzana,manzana,1.0,,Verde
 cedula_juntas_1.jpeg,manzana,manzana,1.0,,Madura
 cedula_juntas_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
 cedula_juntas_1.jpeg,mango,mango,0.9744669569384821,,Maduro
-cedula_juntas_1.jpeg,banano,banano,0.6956777890846768,Sobremaduro,Sobremaduro
+cedula_juntas_1.jpeg,banano,tomate,0.6956777890846768,Sobremaduro,Maduro
 cedula_juntas_1.jpeg,(nada),banano,0.0,,Pintón
 cedula_juntas_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
 cedula_juntas_2.jpeg,manzana,manzana,1.0,,Madura
@@ -28,8 +28,6 @@ cedula_mezcla_1.jpeg,tomate,tomate,0.8780487804878049,Maduro,Maduro
 cedula_mezcla_1.jpeg,manzana,(no detectado),0.0,,
 cedula_mezcla_1.jpeg,(nada),manzana,0.0,,Madura
 cedula_mezcla_1.jpeg,(nada),manzana,0.0,,Madura
-cedula_mezcla_1.jpeg,(nada),manzana,0.0,,Madura
-cedula_mezcla_1.jpeg,(nada),manzana,0.0,,Madura
 cedula_mezcla_2.jpeg,manzana,manzana,1.0,,Madura
 cedula_mezcla_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
 cedula_mezcla_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
@@ -41,7 +39,6 @@ cedula_mezcla_3.jpeg,manzana,manzana,1.0,,Verde
 cedula_mezcla_3.jpeg,mango,mango,1.0,,Pintón
 cedula_mezcla_3.jpeg,mango,mango,0.9898151445498398,,Maduro
 cedula_mezcla_3.jpeg,manzana,mango,0.9138029455417285,,Verde
-cedula_mezcla_3.jpeg,(nada),tomate,0.0,,Maduro
 cedula_mezcla_4.jpeg,tomate,tomate,1.0,Maduro,Maduro
 cedula_mezcla_4.jpeg,tomate,tomate,1.0,Maduro,Maduro
 cedula_mezcla_4.jpeg,manzana,manzana,1.0,,Madura
@@ -74,4 +71,4 @@ cedula_mezcla_9.jpeg,manzana,manzana,1.0,,Verde
 cedula_mezcla_9.jpeg,manzana,manzana,1.0,,Verde
 cedula_mezcla_9.jpeg,mango,mango,0.9886427708417237,,Pintón
 cedula_mezcla_9.jpeg,mango,mango,0.9871978847696636,,Pintón
-cedula_mezcla_9.jpeg,manzana,mango,0.7845885399076888,,Verde
+cedula_mezcla_9.jpeg,manzana,manzana,0.7845885399076888,,Verde

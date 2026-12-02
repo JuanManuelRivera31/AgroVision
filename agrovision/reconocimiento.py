@@ -67,6 +67,11 @@ LARGO_MAX_MM = {"tomate": 115.0, "manzana": 125.0, "mango": 190.0, "banano": 300
 # las fotos propias: tomate >= 57, manzana >= 68, mango >= 110, plátano >= 141 mm.
 LARGO_MIN_MM = {"tomate": 35.0, "manzana": 40.0, "mango": 55.0, "banano": 70.0}
 ALARGAMIENTO_MAX_REDONDO = 1.5  # sin cédula, para tomate y manzana (dos frutos juntos dan ~2)
+USAR_CONSENSO = True           # la fruta de cada objeto = promedio de los recortes casi iguales
+# Forma de UN fruto en mm (con la cédula), para unir dos partes aceptadas del mismo fruto:
+# (largo máximo, ancho máximo, largo/ancho máximo). Dos frutos juntos no caben aquí.
+FORMA_UN_FRUTO_MM = {"tomate": (115.0, 115.0, 1.35), "manzana": (125.0, 125.0, 1.35),
+                     "mango": (190.0, 140.0, 1.9), "banano": (300.0, 75.0, 8.0)}
 
 
 # ---------------------------------------------------------------------------
@@ -618,6 +623,49 @@ def _un_solo_fruto(df: pd.DataFrame, j) -> bool:
     return True
 
 
+def _forma_de_un_fruto(det: Deteccion, fruta: str, tarjeta) -> bool:
+    """¿Una región (p. ej. la unión de dos partes) mide en mm lo que UN fruto de ``fruta``?"""
+    if tarjeta is None or fruta not in FORMA_UN_FRUTO_MM:
+        return False
+    largo_max, ancho_max, razon_max = FORMA_UN_FRUTO_MM[fruta]
+    m = medidas_mm(det, tarjeta)
+    return (m["mm_largo"] <= largo_max and m["mm_ancho"] <= ancho_max
+            and m["mm_largo"] / max(m["mm_ancho"], 1e-6) <= razon_max)
+
+
+def _unir_partes(df: pd.DataFrame, aceptados: list, dets: dict, det_de, tarjeta) -> list:
+    """Une dos objetos aceptados de la misma fruta que se tocan si juntos miden (en mm,
+    con la cédula) lo que UN fruto: p. ej. un plátano partido a lo largo en su cara
+    clara y su cara oscura. Dos plátanos o dos tomates juntos no se unen (el ancho o
+    la proporción de la unión no es la de un fruto). Sin cédula no hace nada.
+    """
+    if tarjeta is None:
+        return aceptados
+    aceptados = list(aceptados)
+    k = np.ones((5, 5), np.uint8)
+    cambio = True
+    while cambio:
+        cambio = False
+        for a, i in enumerate(aceptados):
+            for j in aceptados[a + 1:]:
+                if df.at[i, "clase"] != df.at[j, "clase"]:
+                    continue
+                union = _union_detecciones(det_de(i), det_de(j), k)
+                if union is None or not _forma_de_un_fruto(union, df.at[j, "clase"], tarjeta):
+                    continue
+                b = det_de(j)
+                dets[(df.at[j, "perfil"], int(df.at[j, "id"]))] = replace(union, id=b.id)
+                df.at[j, "area"] = float(cv2.contourArea(union.contorno))
+                df.at[j, "x"], df.at[j, "y"], df.at[j, "w"], df.at[j, "h"] = union.bbox
+                df.at[i, "decision"] = "unido"
+                aceptados.remove(i)
+                cambio = True
+                break
+            if cambio:
+                break
+    return aceptados
+
+
 def _unir_trozos(df: pd.DataFrame, aceptados: list, dets: dict, det_de) -> list:
     """Une a su vecino de la misma fruta los objetos aceptados mucho menores que el típico.
 
@@ -814,6 +862,8 @@ def detectar_frutas(img_bgr: np.ndarray, modelo=None, columnas=None, usar_tarjet
     #     un objeto pequeño que toca a otro de la misma fruta se une a él si la unión
     #     sigue teniendo la forma de esa fruta (solidez y alargamiento de su perfil).
     aceptados = _unir_trozos(df, aceptados, dets, det_de)
+    # 2d) Con la cédula: dos partes del mismo fruto (p. ej. las dos caras de un plátano).
+    aceptados = _unir_partes(df, aceptados, dets, det_de, tarjeta)
 
     # 3) Trozos: mucho menores que el fruto típico de SU fruta en esta foto.
     for fruta in df.loc[aceptados, "clase"].unique():
@@ -824,6 +874,20 @@ def detectar_frutas(img_bgr: np.ndarray, modelo=None, columnas=None, usar_tarjet
                 if df.at[i, "area"] < AREA_REL_MIN * mediana:
                     df.at[i, "decision"] = "trozo pequeño"
                     aceptados.remove(i)
+
+    # 3b) Consenso: el mismo fruto suele salir recortado por varios perfiles (y por el
+    #     detector genérico) casi igual; cada recorte "vota" con sus probabilidades y la
+    #     fruta del objeto es la del promedio (un recorte raro no decide solo).
+    cajas = list(zip(df["x"], df["y"], df["w"], df["h"]))
+    for i in (list(aceptados) if USAR_CONSENSO else []):
+        mismos = [k for k, c in enumerate(cajas) if iou(cajas[df.index.get_loc(i)], c) >= 0.7]
+        voto = proba[mismos].mean(axis=0)
+        clase = clases[int(voto.argmax())]
+        if clase == NO_FRUTA:
+            aceptados.remove(i)
+            df.at[i, "decision"] = "no es fruta (consenso)"
+            continue
+        df.at[i, "clase"], df.at[i, "prob_clase"] = clase, float(voto.max())
 
     # 4) Identificadores en orden de lectura (filas de arriba a abajo).
     fila = max(1, img.shape[0] // 12)
