@@ -14,6 +14,9 @@ Por voz: se pregunta al micrófono y el sistema responde en voz alta (y en panta
 ``--voz`` se presiona ENTER antes de hablar (lo más seguro en un salón con ruido); con
 ``--manos-libres`` escucha sin parar. «salir» (dicho o escrito) termina. Con ``-p`` se
 responden esas preguntas en orden (con ``--voz`` además se dicen en voz alta).
+
+Otro micrófono (p. ej. unos audífonos con micrófono): ``--dispositivos`` los lista y
+``--microfono <número o parte del nombre>`` elige uno.
 """
 from __future__ import annotations
 
@@ -28,14 +31,29 @@ from agrovision import config as cfg, consultas, resumen   # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Preguntas en lenguaje natural (texto o voz) sobre una foto")
-    ap.add_argument("foto", help="ruta de la foto, o solo el nombre si está en data/imagenes")
+    ap.add_argument("foto", nargs="?", help="ruta de la foto, o solo el nombre si está en data/imagenes")
     ap.add_argument("-p", "--pregunta", action="append", default=[], help="pregunta (se puede repetir)")
     ap.add_argument("--voz", action="store_true", help="preguntar hablando (ENTER y hablar) y oír la respuesta")
     ap.add_argument("--manos-libres", action="store_true", help="por voz, escuchando sin parar")
+    ap.add_argument("--microfono", help="micrófono a usar: número o parte del nombre (ver --dispositivos)")
+    ap.add_argument("--dispositivos", action="store_true", help="listar los micrófonos y salir")
     ap.add_argument("--sin-resumen", action="store_true", help="no imprimir el resumen del análisis")
     a = ap.parse_args()
+    if not a.foto and not a.dispositivos:
+        ap.error("falta la foto (p. ej. cedula_juntas_1.jpeg)")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
+    if a.dispositivos:
+        from agrovision import voz
+        import sounddevice as sd
+        actual = sd.query_devices(kind="input")["name"]
+        print("Micrófonos disponibles (use --microfono <número o parte del nombre>):")
+        for i, nombre in voz.microfonos():
+            print(f"  {i:3d}  {nombre}" + ("   <- predeterminado" if nombre == actual else ""))
+        return 0
+    if a.microfono:
+        from agrovision import voz
+        voz.MICROFONO = voz.elegir_microfono(a.microfono)
     ruta = Path(a.foto)
     if not ruta.exists():
         ruta = cfg.ruta_imagen(a.foto)

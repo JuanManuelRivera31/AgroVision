@@ -35,7 +35,7 @@ mismo. **Falta probar con personas en el salón** (la voz sintética es más cla
 **Imágenes de resultados:** están en `resultados/detecciones/<foto>_resultado.png` en el PC; las de fotos con cédula
 no se suben a GitHub (`.gitignore`).
 
-**Pruebas:** 62 (8 nuevas de voz: texto para leer, correcciones, detección de la frase, ganancia,
+**Pruebas:** 63 (9 nuevas de voz: micrófono elegido, texto para leer, correcciones, detección de la frase, ganancia,
 conversación simulada sin micrófono, y la ida y vuelta real voz → texto → respuesta si los modelos están).
 
 ## 2 de diciembre (tarde): preguntas en lenguaje natural sobre los resultados

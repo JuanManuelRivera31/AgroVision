@@ -57,6 +57,15 @@ def test_detecta_el_tramo_con_voz_por_energia():
     assert fin >= 59
 
 
+def test_elegir_microfono_por_numero_o_nombre(monkeypatch):
+    monkeypatch.setattr(voz, "microfonos", lambda: [(1, "Microphone Array (Realtek)"), (7, "Auriculares USB")])
+    assert voz.elegir_microfono(None) is None
+    assert voz.elegir_microfono("7") == 7
+    assert voz.elegir_microfono("auriculares") == 7
+    with pytest.raises(ValueError):
+        voz.elegir_microfono("no existe")
+
+
 def test_audio_a_16_khz():
     x = (np.sin(np.linspace(0, 100, 22050)) * 10000).astype(np.int16)    # 1 s a 22050 Hz
     y = voz.a_16k(x, 22050)

@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 62 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 63 pruebas | ~1 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -183,6 +183,7 @@ Escriba **5**, ENTER, y el nombre de una foto (p. ej. `cedula_juntas_1.jpeg`). S
 
 * Requisitos: micrófono y parlantes (los del portátil sirven) y haber ejecutado `INSTALAR.bat` **con internet** una vez (descarga ~200 MB de modelos de voz; después funciona sin internet).
 * Consejos: hable a 30-50 cm del micrófono, con frases cortas, cuando vea `(escuchando...)`. Si aparece «se oye muy bajo», suba el volumen del micrófono en Windows (Configuración > Sistema > Sonido > Entrada).
+* Otro micrófono (p. ej. unos audífonos con micrófono): `.\.venv\Scripts\python herramientas\preguntar.py --dispositivos` los lista; luego agregue `--microfono <número o parte del nombre>`.
 * La **opción 6** es la misma conversación escribiendo (chat).
 
 Directo por terminal:
@@ -211,7 +212,7 @@ Por voz, con las 306 preguntas de evaluación dichas por una voz sintética, Whi
 
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 62 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
+Corre las 63 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
 
 ---
 
@@ -360,5 +361,5 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
 | `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 62 pruebas automáticas (14 de las preguntas en lenguaje natural y 8 de la voz) |
+| `tests/` | 63 pruebas automáticas (14 de las preguntas en lenguaje natural y 9 de la voz) |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |

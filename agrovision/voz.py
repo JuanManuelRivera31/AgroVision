@@ -167,7 +167,31 @@ def a_16k(audio: np.ndarray, frecuencia: int) -> np.ndarray:
     return x
 
 
+MICROFONO = None       # None = el micrófono predeterminado de Windows; o número / parte del nombre
 ULTIMO_PICO = 0.0      # volumen máximo de la última frase grabada (para avisar si se oye muy bajo)
+
+
+def microfonos() -> list:
+    """[(número, nombre)] de los dispositivos de entrada (para elegir con --microfono)."""
+    import sounddevice as sd
+    vistos, salida = set(), []
+    for i, d in enumerate(sd.query_devices()):
+        if d["max_input_channels"] > 0 and d["name"] not in vistos:
+            vistos.add(d["name"])
+            salida.append((i, d["name"]))
+    return salida
+
+
+def elegir_microfono(valor: str | int | None):
+    """Número o parte del nombre -> lo que entiende sounddevice (None = predeterminado)."""
+    if valor in (None, ""):
+        return None
+    if isinstance(valor, int) or str(valor).isdigit():
+        return int(valor)
+    for i, nombre in microfonos():
+        if str(valor).lower() in nombre.lower():
+            return i
+    raise ValueError(f"No hay un micrófono que se llame «{valor}». Use --dispositivos para verlos.")
 PICO_BAJO = 0.01       # por debajo, se pide hablar más cerca o subir el volumen del micrófono
 
 
@@ -203,7 +227,8 @@ def escuchar(max_s: float = 12.0, espera_max_s: float = 8.0, silencio_s: float =
     bloques, energias = [], []
     ruido = None
     umbral_ok = False
-    with sd.InputStream(samplerate=FRECUENCIA, channels=1, dtype="float32", blocksize=n_bloque) as flujo:
+    with sd.InputStream(samplerate=FRECUENCIA, channels=1, dtype="float32", blocksize=n_bloque,
+                        device=MICROFONO) as flujo:
         # Ruido del lugar: los primeros 0.3 s (percentil bajo: si la persona ya empezó a
         # hablar, su voz no sube la estimación del ruido).
         calib = [flujo.read(n_bloque)[0][:, 0] for _ in range(int(0.3 / bloque_s))]
