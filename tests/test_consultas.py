@@ -35,6 +35,14 @@ def test_grupos_de_preguntas(grupo):
     assert malas.empty, "\n".join(f"{r.pregunta} -> {r.intencion}: {r.respuesta}" for r in malas.itertuples())
 
 
+def test_robusto_a_tildes_mayusculas_y_errores_de_tipeo():
+    """Las 306 preguntas escritas sin tildes, en mayúsculas y con un error de tipeo."""
+    import evaluar_consultas as ev
+    d = ev.robustez()
+    por_variante = d.groupby("variante")["ok"].mean()
+    assert (por_variante >= 0.97).all(), por_variante.to_dict()
+
+
 def test_normaliza_tildes_abreviaturas_y_errores_de_escritura():
     assert nl.normalizar("¿Cuántas MANSANAS hay?") == "cuantas manzanas hay"
     assert nl.normalizar("kuantos platanos ay") == "cuantos platanos hay"

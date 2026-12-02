@@ -11,8 +11,12 @@ y se comprueba:
 Hay dos grupos: ``desarrollo`` (con el que se ajustaron las reglas) y ``prueba`` (escrito
 aparte y medido al final, sin ajustar las reglas con él).
 
-    .\.venv\Scripts\python herramientas/evaluar_consultas.py              # los dos grupos
+    .\.venv\Scripts\python herramientas/evaluar_consultas.py              # los cuatro grupos
     .\.venv\Scripts\python herramientas/evaluar_consultas.py --grupo prueba --errores
+    .\.venv\Scripts\python herramientas/evaluar_consultas.py --robustez   # sin tildes, mayúsculas, errores
+
+``validacion`` y ``final`` se escribieron después, con frases nuevas, y también se midieron
+una primera vez antes de corregir los errores que mostraron.
 """
 from __future__ import annotations
 
@@ -78,14 +82,68 @@ def evaluar(grupo: str) -> pd.DataFrame:
     return d
 
 
+GRUPOS = ["desarrollo", "prueba", "validacion", "final"]
+
+
+def _sin_tildes(texto: str) -> str:
+    return re.sub(r"[¿?¡!,]", "", _normal(texto))
+
+
+def _con_error(texto: str, rng) -> str:
+    """Un error de tipeo (letra borrada, cambiada o repetida) en una palabra de 6+ letras."""
+    palabras = texto.split()
+    largas = [i for i, w in enumerate(palabras) if len(re.sub(r"\W", "", w)) >= 6]
+    if not largas:
+        return texto
+    i = rng.choice(largas)
+    w = palabras[i]
+    letras = [k for k, ch in enumerate(w) if ch.isalpha()]
+    k = rng.choice(letras[1:-1] or letras)
+    tipo = rng.choice(["borrar", "cambiar", "repetir"])
+    w = (w[:k] + w[k + 1:] if tipo == "borrar" else w[:k] + w[k] + w[k:] if tipo == "repetir"
+         else w[:k] + rng.choice("aeiourstnl") + w[k + 1:])
+    palabras[i] = w
+    return " ".join(palabras)
+
+
+def robustez(semilla: int = 0) -> pd.DataFrame:
+    """Cada pregunta de los 4 grupos escrita sin tildes, en mayúsculas y con un error de tipeo."""
+    import random
+    rng = random.Random(semilla)
+    filas = []
+    for grupo in GRUPOS:
+        preguntas = pd.read_csv(DIR_DATOS / f"preguntas_{grupo}.csv", encoding="utf-8", dtype=str,
+                                keep_default_na=False)
+        for p in preguntas.itertuples():
+            R = nl.Resultados.desde_csv(DIR_DATOS / f"{p.escena}.csv")
+            for variante, texto in (("sin tildes ni signos", _sin_tildes(p.pregunta)),
+                                    ("en mayúsculas", p.pregunta.upper()),
+                                    ("con un error de tipeo", _con_error(p.pregunta, rng))):
+                r = nl.Conversacion(R).preguntar(texto)
+                filas.append({"variante": variante, "pregunta": texto, "respuesta": r,
+                              "ok": cumple(r, p.contiene, p.no_contiene)})
+    return pd.DataFrame(filas)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split(chr(10))[0])
-    ap.add_argument("--grupo", choices=["desarrollo", "prueba", "validacion", "final", "todos"], default="todos")
+    ap.add_argument("--grupo", choices=GRUPOS + ["todos"], default="todos")
     ap.add_argument("--errores", action="store_true", help="mostrar cada pregunta que falló")
+    ap.add_argument("--robustez", action="store_true",
+                    help="repetir las preguntas sin tildes, en mayúsculas y con un error de tipeo")
     a = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
-    grupos = ["desarrollo", "prueba", "validacion", "final"] if a.grupo == "todos" else [a.grupo]
+    if a.robustez:
+        d = robustez()
+        print("ROBUSTEZ (respuesta con los datos correctos):")
+        for v, g in d.groupby("variante", sort=False):
+            print(f"  {v:22s}: {g['ok'].sum()}/{len(g)} ({100 * g['ok'].mean():.1f} %)")
+        if a.errores:
+            for r in d[~d["ok"]].itertuples():
+                print(f"  ✗ [{r.variante}] {r.pregunta}\n    respuesta: {r.respuesta}")
+        return 0
+    grupos = GRUPOS if a.grupo == "todos" else [a.grupo]
     for g in grupos:
         d = evaluar(g)
         n = len(d)

@@ -462,7 +462,7 @@ def interpretar(texto: str) -> Consulta:
         if _buscar(forma, s):
             c.generico = "frutas" if gen == "f" else "frutos"
             break
-    if not c.generico and not c.frutas:
+    if not c.frutas and c.generico != "frutas":
         # "¿cuántas están maduras?" habla de frutas; "¿cuántos están maduros?", de frutos.
         if _tiene(s0, ["cuantas", "todas", "algunas", "ningunas", "cuales estan maduras", "las maduras",
                        "las verdes", "las pintonas", "maduras", "pintonas", "sobremaduras", "pasadas"]):
@@ -527,6 +527,9 @@ def _intencion(c: Consulta, s: str) -> str:
     if _tiene(t, P["tiempo"]) and not hay_objeto:
         return "tiempo"
     if _tiene(t, ["en que parte", "que parte de la foto", "en que lugar", "en que zona", "en que sitio"]):
+        return "posicion"
+    if c.pide_ubicacion and not _tiene(t, ["cuantos", "cuantas"]) and not (c.superlativo and c.superlativo[0]
+                                                                            not in ("x", "y")):
         return "posicion"
     if _tiene(t, P["porcentaje"]) and not (c.umbral and c.umbral[0] == "seguridad"):
         return "porcentaje"

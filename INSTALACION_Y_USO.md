@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 53 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 54 pruebas | ~1 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -202,7 +202,7 @@ Recuerda de qué se hablaba: «¿cuántos mangos hay?» y luego «¿y cuánto mi
 
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 53 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
+Corre las 54 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
 
 ---
 
@@ -351,5 +351,5 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
 | `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 53 pruebas automáticas (13 de las preguntas en lenguaje natural) |
+| `tests/` | 54 pruebas automáticas (14 de las preguntas en lenguaje natural) |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |

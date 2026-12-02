@@ -43,12 +43,14 @@ pintón?», «¿en qué parte de la foto?», «¿las medidas son confiables?», 
 grupos quedaron como pruebas automáticas. Cuando no entiende, lo dice y da ejemplos; nunca responde con datos
 inventados.
 
+**Robustez:** Además, las 306 preguntas reescritas sin tildes ni signos, en mayúsculas y con un error de tipeo (letra borrada, cambiada o repetida) se responden bien en el 100 % de los casos (`--robustez`).
+
 **Arreglo en la visión.** La separación por color usaba k-medias con la semilla aleatoria global de OpenCV: el
 resultado de una foto podía cambiar según lo que se hubiera analizado antes en el mismo proceso (el plátano de
 `cedula_juntas_1` salía a veces en 2 trozos). Ahora la semilla es fija y el resultado siempre es el mismo (la
 prueba exigente sigue en 60/66).
 
-**Pruebas:** 53 (13 nuevas de lenguaje natural). Notebook y HTML ejecutados de nuevo con `cedula_juntas_1.jpeg`.
+**Pruebas:** 54 (14 nuevas de lenguaje natural). Notebook y HTML ejecutados de nuevo con `cedula_juntas_1.jpeg`.
 
 ## 2 de diciembre: fotos propias de manzana, mango y frutas mezcladas; repositorio sin datos personales
 
