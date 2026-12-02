@@ -41,6 +41,7 @@ AgroVision/
 │                             entrenar_con_fotos.py (seguir entrenando con fotos propias),
 │                             evaluar_reconocedor.py (mide con fotos no vistas),
 │                             generar_mezclas.py (escenas mezcladas sintéticas),
+│                             ocultar_cedula.py (tapa los datos de la cédula en fotos),
 │                             banco.py y buscar_parametros.py (ajustar un perfil),
 │                             probar_camara.py y revisar_tablero.py
 ├── agrovision/               Código reutilizable
@@ -93,11 +94,12 @@ El reconocedor mejora con fotos de la misma cámara y del mismo lugar donde se u
 # fotos con frutas mezcladas (el sistema propone la fruta de cada objeto y usted corrige):
 .\.venv\Scripts\python herramientas/entrenar_con_fotos.py --fruta mezcla foto_mezcla_1.png
 # medir qué tan bien reconoce, con fotos que no vio al entrenar:
-.\.venv\Scripts\python herramientas/evaluar_reconocedor.py
-.\.venv\Scripts\python herramientas/evaluar_reconocedor.py --mezclas
+.\.venv\Scripts\python herramientas/evaluar_reconocedor.py              # validación cruzada por foto
+.\.venv\Scripts\python herramientas/evaluar_reconocedor.py --retener cedula_mezcla_,cedula_juntas_   # sin esas fotos
+.\.venv\Scripts\python herramientas/evaluar_reconocedor.py --mezclas     # escenas sintéticas con fotos no vistas
 ```
 
-`entrenar_con_fotos.py` muestra las cajas propuestas numeradas; ENTER acepta todas, `1 3 4` solo esas (las demás quedan como *no es fruta*), `2=mango 5=x` corrige la fruta de una caja (x = no es fruta), `s` salta la foto. Agrega las cajas a `data/anotaciones_cajas.csv` y reentrena (solo mide las fotos nuevas; el resto viene de `modelos/cache_objetos/`). Las escenas sintéticas se regeneran con `herramientas/generar_mezclas.py --n 70` (recorta los frutos anotados con GrabCut y los pega a tamaño real sobre las fotos con cédula).
+`entrenar_con_fotos.py` muestra las cajas propuestas numeradas; ENTER acepta todas, `1 3 4` solo esas (las demás quedan como *no es fruta*), `2=mango 5=x` corrige la fruta de una caja (x = no es fruta), `s` salta la foto. Agrega las cajas a `data/anotaciones_cajas.csv` y reentrena (solo mide las fotos nuevas; el resto viene de `modelos/cache_objetos/`). Las escenas sintéticas se regeneran con `herramientas/generar_mezclas.py --n 90` (recorta los frutos anotados con GrabCut y los pega a tamaño real sobre las fotos con cédula).
 
 ### Perfiles de fruta
 Un perfil tiene dos secciones:
@@ -171,8 +173,8 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 | Rectificación + SGBM + profundidad | ✅ | ✅ sintético | Plano a distancia conocida: Z ±2 %; cadena completa: Z ±5 %, diámetro ±8 % |
 | Captura PC + celular | ✅ | ✅ webcam · ⏳ celular | Webcam del PC probada con `probar_camara.py` (720p a 8 FPS, 480p a 30 FPS). Falta conectar el celular |
 | Evaluación (conteo, P/R, confusión, errores) | ✅ | ✅ | `herramientas/evaluar_reconocedor.py` (validación cruzada por foto); falta comparar los cm con medidas de regla (`data/medidas_reales.csv`) |
-| Medida con la cédula | ✅ | ✅ sintético · ✅ 13 fotos reales | Sintético: disco de 60 mm medido ±3 %, escala de la tarjeta ±2 % con giros de 0°, 8° y 85°. Real: cédula hallada en las 13 fotos con cédula y en ninguna de las 24 sin cédula; los mismos 5 tomates fotografiados 7 veces dan el mismo diámetro ±1.5 %. **Falta comparar con regla** |
-| Reconocimiento por objeto (frutas mezcladas, no_fruta) | ✅ | ✅ fotos no vistas | Ver la tabla "Reconocimiento" abajo |
+| Medida con la cédula | ✅ | ✅ sintético · ✅ 43 fotos reales | Sintético: disco de 60 mm medido ±3 %, escala de la tarjeta ±2 % con giros de 0°, 8° y 85°, tapada en parte por un fruto y con la foto inclinada. Real: cédula hallada en las 43 fotos con cédula (también con un tomate encima o la foto inclinada) y en ninguna de las 75 sin cédula; los mismos 5 tomates fotografiados 7 veces dan el mismo diámetro ±1.5 %. Tapar los datos de la cédula no cambia la escala (≤ 0.013 %). **Falta comparar con regla** |
+| Reconocimiento por objeto (frutas mezcladas, no_fruta) | ✅ | ✅ fotos no vistas | 13 fotos reales con frutas mezcladas, con un modelo que no las vio: 60/66 frutos bien (91 %), 6 objetos de más. Ver la tabla "Reconocimiento" abajo |
 
 "Sintético" = imágenes generadas por las pruebas en `tests/` con geometría y colores conocidos. Comprueban que el código calcula correctamente; **no son resultados del sistema sobre tomates reales**.
 
@@ -180,32 +182,35 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 
 ### Reconocimiento (medido con fotos que el modelo NO vio al entrenar)
 
-Validación cruzada por foto (`herramientas/evaluar_reconocedor.py`, 5 grupos; las escenas sintéticas solo entran al entrenamiento si ninguna de sus fotos de origen está en el grupo de prueba). Un fruto está bien si un objeto aceptado lo cubre con IoU ≥ 0.5 y la fruta coincide.
+`herramientas/evaluar_reconocedor.py`. Un fruto está bien si un objeto aceptado lo cubre con IoU ≥ 0.5 y la fruta coincide; las escenas sintéticas solo entran al entrenamiento si ninguna de sus fotos de origen está en la prueba.
 
-**Fotos reales** (77 fotos anotadas; IoU ≥ 0.5):
+**1. Frutas mezcladas en fotos reales** (13 fotos sobre la mochila con cédula: tomates, manzanas rojas y verdes, mangos y plátanos sobremaduros, a veces tocándose). Prueba exigente (`--retener cedula_mezcla_,cedula_juntas_`): el modelo se entrena **sin ninguna** de esas 13 fotos ni las escenas sintéticas hechas con ellas.
+
+| Fruta | Anotados | Bien reconocidos | Precisión | Recall | F1 |
+|---|---|---|---|---|---|
+| Tomate | 13 | 13 | 0.93 | 1.00 | **0.96** |
+| Mango | 16 | 16 | 0.80 | 1.00 | **0.89** |
+| Banano/plátano | 8 | 7 | 0.88 | 0.88 | **0.88** |
+| Manzana | 29 | 24 | 0.86 | 0.83 | **0.84** |
+| **Total** | 66 | **60** | 0.86 | 0.91 | **0.88** |
+
+6 objetos de más; madurez 100 % (n = 20). El reconocedor anterior (1 de diciembre) daba 45/66 y 9 objetos de más en estas mismas fotos. El error que queda: 4 manzanas verdes grandes tomadas por mango (en el entrenamiento solo había manzanas verdes más pequeñas).
+
+**2. Todas las fotos reales** (validación cruzada por foto, 5 grupos: cada foto se prueba con un modelo que no la vio, pero sí vio otras fotos de los mismos frutos; es el caso de tomar una foto nueva de las frutas del proyecto):
 
 | Origen de las fotos | Fotos | Frutos | Bien reconocidos | No detectados | Confundidos | Objetos de más |
 |---|---|---|---|---|---|---|
-| Propias con cédula | 13 | 65 | **65** | 0 | 0 | **0** |
-| Propias DroidCam | 20 | 86 | 79 | 6 | 1 | 6 |
-| Wikimedia Commons | 40 | 91 | 46 | 40 | 5 | 64 |
-| Otras de internet (montones) | 4 | 33 | 1 | 31 | 1 | 34 |
+| Mezcladas reales, con cédula | 13 | 66 | **63** | 2 | 1 | 3 |
+| Propias con cédula, una fruta | 30 | 109 | **107** | 1 | 1 | 2 |
+| Propias sin cédula (DroidCam, mochila) | 27 | 107 | 99 | 8 | 0 | 9 |
+| Wikimedia Commons | 40 | 91 | 54 | 33 | 4 | 39 |
+| Otras de internet (montones) | 4 | 33 | 14 | 15 | 4 | 13 |
 
-Por fruta (todas las fotos reales): tomate F1 0.92 · banano 0.78 · mango 0.60 · manzana 0.08. Madurez de los frutos bien reconocidos con etapa anotada: **94 %** (n = 68).
+Por fruta (todas): tomate F1 0.93 · mango 0.83 · banano 0.82 · manzana 0.70. Madurez de los frutos bien reconocidos con etapa anotada: **98 %** (82 de 84).
 
-**Escenas con frutas mezcladas** (`--mezclas`: 74 escenas armadas solo con fotos que el modelo no vio, sobre el tapete con cédula; cada modelo entrenado con la otra mitad de las fotos):
+**3. Escenas sintéticas con frutas mezcladas** (`--mezclas`: 64 escenas armadas solo con frutos y fondos de fotos que el modelo no vio): 207/232 frutos bien, F1 **0.88** (manzana 0.91, banano 0.90, tomate 0.90, mango 0.75); madurez 97 %.
 
-| Fruta | Anotados | Bien reconocidos | Precisión | Recall | F1 | Confusión principal |
-|---|---|---|---|---|---|---|
-| Banano/plátano | 87 | 84 | 0.94 | 0.97 | **0.96** | — |
-| Tomate | 156 | 156 | 0.81 | 1.00 | **0.90** | recibe manzanas rojas |
-| Mango | 46 | 38 | 0.49 | 0.83 | 0.61 | recibe manzanas amarillas |
-| Manzana | 103 | 35 | 0.92 | 0.34 | 0.50 | 34 → mango, 31 → tomate |
-| **Total** | 392 | 313 | 0.79 | 0.80 | **0.79** | 13 objetos de más |
-
-Madurez en las escenas mezcladas: **97 %** (n = 170).
-
-**Lectura honesta:** en las fotos propias (las del escenario real del proyecto) el sistema cuenta y reconoce casi todo y no acepta la mesa como fruto, pero las fotos con cédula son 5-6 tomas de la MISMA escena, así que el modelo vio escenas "hermanas" al entrenar. Las fotos de internet (montones apretados, frutos que llenan la foto) son mucho más difíciles. **La manzana es la fruta más débil**: todas sus fotos son de internet y se confunde con el tomate (las rojas) y con el mango (las amarillas o verdes). Se corrige con fotos propias de manzana (`entrenar_con_fotos.py`).
+**Lectura honesta:** en el escenario del proyecto (fotos propias, con o sin cédula) el sistema reconoce casi todos los frutos y casi no acepta objetos que no son fruto, también con frutas mezcladas y tocándose. Las fotos de un mismo lote muestran los MISMOS frutos movidos de lugar, así que la prueba exigente (1) es la más realista para frutos nuevos. Las fotos de internet (montones apretados, frutos que llenan la foto, otras luces) siguen siendo difíciles. Con frutos de otros tamaños o variedades conviene agregar fotos propias (`entrenar_con_fotos.py`). *Nota:* hasta el 2 de diciembre el evaluador tomaba mal la escala de las cajas anotadas en fotos de más de 1280 px (contaba como fallos frutos bien detectados); las cifras de internet publicadas antes estaban subestimadas.
 
 ## 6. Archivos de referencia para la evaluación (opcionales)
 

@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 35 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 40 pruebas | ~1 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -177,7 +177,7 @@ Para analizar otra foto en el notebook, cambie en la primera celda de código `N
 
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 35 pruebas (`tests/`). Deben pasar todas.
+Corre las 40 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
 
 ---
 
@@ -320,11 +320,11 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `requirements.txt` | Librerías con versiones exactas |
 | `agrovision/` | Código del sistema (segmentación, reconocimiento por objeto, cédula y medidas, madurez, estéreo) |
 | `perfiles/` | Un `.json` por fruta: tomate, banano, mango, manzana |
-| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `probar_camara.py` |
+| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `ocultar_cedula.py` (tapar los datos de la cédula en fotos copiadas a mano), `probar_camara.py` |
 | `data/imagenes/` | Fotos de prueba y de referencia (`cedula_*`: fotos propias con la cédula) |
 | `data/entrenamiento/` | Fotos solo para entrenar: Wikimedia Commons (créditos en `creditos.csv`) y escenas mezcladas sintéticas (`mezclas/`) |
 | `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
 | `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 35 pruebas automáticas |
+| `tests/` | 40 pruebas automáticas |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |

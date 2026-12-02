@@ -1,7 +1,73 @@
 # AgroVisión — estado del proyecto (para el equipo)
 
-*Actualizado: 1 de diciembre de 2026. Lo más reciente va
+*Actualizado: 2 de diciembre de 2026. Lo más reciente va
 primero; debajo está la bitácora de cada sesión.*
+
+## 2 de diciembre: fotos propias de manzana, mango y frutas mezcladas; repositorio sin datos personales
+
+**Fotos nuevas** (de `Downloads\Imagenes_Agrovision`, copiadas a `data/imagenes/` con nombres ordenados):
+manzanas verdes (5) y rojas (8), mangos (11; 4 con cédula) y **13 fotos reales con frutas mezcladas**
+(`cedula_mezcla_1..9`, `cedula_juntas_1..4`: tomates, manzanas rojas y verdes, mangos y plátanos sobremaduros, a
+veces tocándose). Las 37 fotos anotadas a mano caja por caja (131 frutos; las manzanas de la bolsa que asoma en las
+esquinas, como `ignorar`).
+
+**Datos personales.** El repositorio de GitHub es público y las cédulas muestran nombre, número, foto y QR.
+* `referencia.ocultar_datos_tarjeta` rellena el interior de la tarjeta con su propio color (deja 1.5 mm de borde) y
+  no pinta un fruto apoyado encima; la escala medida no cambia (≤ 0.013 % en 19 fotos). Se revisaron a ojo las 43
+  cédulas tapadas. `tomar_foto.py` y `entrenar_con_fotos.py` ya guardan las fotos tapadas;
+  `herramientas/ocultar_cedula.py` para fotos copiadas a mano. Los originales quedan en las carpetas del usuario.
+* Las fotos con cédula (`data/imagenes/cedula_*`), las escenas sintéticas (que las usan de fondo) y los resultados
+  hechos con ellas **no se suben** (`.gitignore`). En una copia sin ellas, `cargar_modelo` usa el reconocedor ya
+  entrenado en vez de reentrenar con menos fotos, y las pruebas que las usan se saltan.
+
+**Cambios en la visión**
+1. **Cédula tapada en parte o foto inclinada:** si un fruto la tapa, se toma el rectángulo mínimo de su envolvente
+   y se exige que sus 4 lados se apoyen en bordes rectos; proporción 1.586 ± 0.35 (la foto inclinada la achata) y
+   esquinas a 90° ± 25° (así se descartó una veta de mármol de una foto de internet que pasaba por cédula). Hallada
+   en 43/43 fotos con cédula y 0/75 sin ella.
+2. **Dos frutos de distinto color que se tocan** (plátano negro pegado a un mango o a un tomate) salían como una
+   región con forma rara y se perdían. `segmentacion.partir_por_color`: k-medias (2 y 3 grupos) en L\*a\*b\*, cada
+   píxel suelto al trozo principal más cercano, ranuras estrechas cerradas; solo al buscar candidatos de frutas
+   mezcladas. Ahora los 66 frutos de las fotos mezcladas tienen un candidato correcto (antes faltaban 2 plátanos).
+3. **Tamaño real como característica:** con la cédula, largo, ancho y diámetro en mm de cada candidato. El
+   reconocedor (`ClasificadorConEscala`) son dos SVM: sin tamaño (cualquier foto) y con tamaño (fotos con cédula).
+4. **Selección de objetos:** un fruto partido en varios trozos (manzana roja con rayas, brillos o etiqueta) se
+   reemplaza por el candidato entero de otro perfil si cabe UN fruto en él (en mm con cédula; sin ella, por la
+   forma); con cédula, dos partes que se tocan se unen si juntas miden lo que un fruto (el plátano partido en su
+   cara clara y oscura) y se descarta lo que mide menos que un fruto entero (pedazos de tela roja); la fruta de
+   cada objeto es el promedio de los recortes casi iguales.
+5. **Entrenamiento:** una región con dos o más frutos anotados se enseña como *no es fruta* (antes no se usaba y un
+   tomate pegado a una manzana salía como "mango"). Escenas sintéticas regeneradas con recortes de las fotos nuevas
+   y tamaños aparentes medidos en las fotos (tomate 5.5-11 cm, manzana 6.5-11.5, mango 10-17, plátano 15-25).
+6. **Evaluador:** tomaba mal la escala de las cajas anotadas en fotos de más de 1280 px (contaba como fallos frutos
+   bien detectados: afectaba a las fotos de internet y a las de manzana verde); la madurez solo se evalúa con
+   etapas reales (las anotaciones viejas "Fruto" no lo son). Nuevos modos `--retener` y `--por-serie`.
+
+**Resultados con fotos que el modelo NO vio** (`herramientas/evaluar_reconocedor.py`)
+
+| Prueba | Frutos | Bien | Objetos de más | Antes |
+|---|---|---|---|---|
+| 13 fotos mezcladas reales, modelo entrenado SIN ellas (`--retener`) | 66 | **60** (91 %) | 6 | 45/66 y 9 con el reconocedor del 1 de dic. |
+| Las mismas 13, validación cruzada por foto | 66 | **63** | 3 | — |
+| Propias con cédula de una fruta (30 fotos) | 109 | **107** | 2 | — |
+| Propias sin cédula, DroidCam y mochila (27) | 107 | 99 | 9 | — |
+| Wikimedia (40) / otras de internet (4) | 91 / 33 | 54 / 14 | 39 / 13 | — |
+| Escenas sintéticas mezcladas con fotos no vistas | 232 | 207 (F1 0.88) | 13 | F1 0.79, manzana 0.50 → 0.91 |
+
+Madurez de los frutos bien reconocidos: 98 % (82/84) en fotos reales; 100 % en las 13 mezcladas (n = 20).
+Lo que queda: 4 manzanas verdes grandes tomadas por mango en la prueba exigente (solo había manzanas verdes más
+pequeñas para entrenar); el plátano negro de `cedula_juntas_3` sale *Pintón* (34 % de su color es café claro que la
+regla no cuenta; ampliar el café a tono ≤ 14 vuelve *Sobremaduros* a 6 plátanos maduros, así que no se cambió);
+las manzanas verdes (variedad) salen *Verde* por color, aunque estén maduras.
+
+**Otros:** 40 pruebas (5 nuevas: cédula tapada o inclinada, datos ocultos sin cambiar la medida, separación por
+color, forma de un fruto en mm, fotos reales con las 4 frutas). Notebook y HTML ejecutados con
+`cedula_juntas_1.jpeg` (5 frutos: mango, plátano sobremaduro, tomate, manzana roja y verde; cédula tapada).
+
+**Siguiente paso**
+* Lenguaje natural sobre los resultados (por definir con el equipo: modelo de lenguaje por internet o reglas).
+* Medir 5-10 frutos con regla y llenar `data/medidas_reales.csv` (error de la medida en cm).
+* Para frutos nuevos: fotos con otras manzanas verdes y tomates de otros tamaños, y en otros fondos (mesa, silla).
 
 ## 1 de diciembre: correcciones del profesor (muebles, cédula, frutas mezcladas) y entrenamiento
 
