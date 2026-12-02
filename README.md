@@ -2,7 +2,7 @@
 
 **Sistema inteligente de detección, conteo, estimación de tamaño y clasificación de madurez de frutos mediante visión computacional estereoscópica.**
 
-Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura).
+Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura; en una manzana verde, *Verde* solo dice que es verde).
 
 ---
 

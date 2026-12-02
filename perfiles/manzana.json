@@ -1,6 +1,6 @@
 {
   "nombre": "manzana",
-  "descripcion": "Manzana redonda (variedad roja/bicolor). Madurez por verde -> amarillo -> rojo. Ajustado con data/imagenes/manzanas.jpg.",
+  "descripcion": "Manzana redonda (roja, bicolor o verde). Etapa por el color de la cáscara: Verde -> Pintón -> Madura. En una manzana VERDE la etapa Verde solo dice que es verde (en variedades verdes no indica que esté inmadura).",
   "segmentacion": {
     "colores": {
       "rojo": [[[0, 90, 60], [9, 255, 255]], [[160, 90, 60], [179, 255, 255]]],
