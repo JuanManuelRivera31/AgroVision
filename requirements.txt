@@ -18,3 +18,7 @@ nbconvert==7.17.2
 jupyter_client==8.10.0
 # Pruebas automáticas
 pytest==9.2.0
+# Preguntas POR VOZ (sin internet después de descargar los modelos una vez: python -m agrovision.voz)
+faster-whisper==1.2.1
+sounddevice==0.5.6
+piper-tts==1.8.0

@@ -8,6 +8,9 @@ __pycache__/
 # Caché de características del reconocedor (se regenera sola al entrenar).
 modelos/cache_objetos/
 
+# Modelos de voz (Whisper y la voz de Piper, ~200 MB): se descargan con INSTALAR.bat.
+modelos/voz/
+
 # Fotos con la cédula de referencia: tienen datos personales y NO se suben al
 # repositorio (aunque el sistema las guarda con los datos tapados). Tampoco las
 # escenas mezcladas sintéticas ni los resultados hechos a partir de ellas.

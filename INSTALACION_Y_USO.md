@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 54 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 62 pruebas | ~1 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -127,11 +127,12 @@ Esto es lo mínimo para evaluar el trabajo. Haga **doble clic en `EJECUTAR.bat`*
 
 ```
  1  Ver el sistema SIN camara (abre el notebook en el navegador)
- 2  Analizar una foto guardada y ver el resumen en pantalla
- 3  Tomar una foto con el celular (DroidCam) y analizarla
+ 2  Analizar una foto guardada y preguntarle POR VOZ
+ 3  Tomar una foto con el celular (DroidCam), analizarla y preguntarle POR VOZ
  4  Correr las pruebas automaticas
- 5  Preguntar en espanol sobre una foto (lenguaje natural)
- 6  Salir
+ 5  Preguntar POR VOZ sobre una foto (manos libres: solo hablar)
+ 6  Preguntar ESCRIBIENDO sobre una foto (chat)
+ 7  Salir
 ```
 
 ### Opción 2 — Analizar una foto (la más directa)
@@ -176,12 +177,20 @@ Escriba **1**, ENTER. Se abre el navegador con `AgroVision.ipynb` (sin usar cám
 
 Para analizar otra foto en el notebook, cambie en la primera celda de código `NOMBRE_IMAGEN = None` por, por ejemplo, `NOMBRE_IMAGEN = "cedula_banano_mesa_2.jpeg"`.
 
-### Opción 5 — Preguntas en español sobre una foto (lenguaje natural)
+### Opción 5 — Preguntas POR VOZ sobre una foto
 
-Escriba **5**, ENTER, y el nombre de una foto (p. ej. `cedula_juntas_1.jpeg`). Se analiza la foto y luego se escriben preguntas como se hablan; **salir** termina. Las opciones 2 y 3 también terminan ofreciendo preguntas. Directo por terminal:
+Escriba **5**, ENTER, y el nombre de una foto (p. ej. `cedula_juntas_1.jpeg`). Se analiza la foto, el sistema dice «Listo...» y queda **escuchando**: haga la pregunta en voz alta y espere la respuesta, que se oye por los parlantes y se ve en pantalla. Diga **salir** para terminar (o Ctrl+C). Las opciones **2** y **3** hacen lo mismo después de analizar una foto guardada o una foto nueva del celular, pero hay que presionar **ENTER** antes de hablar (o escribir la pregunta): es lo más seguro en un salón con ruido.
+
+* Requisitos: micrófono y parlantes (los del portátil sirven) y haber ejecutado `INSTALAR.bat` **con internet** una vez (descarga ~200 MB de modelos de voz; después funciona sin internet).
+* Consejos: hable a 30-50 cm del micrófono, con frases cortas, cuando vea `(escuchando...)`. Si aparece «se oye muy bajo», suba el volumen del micrófono en Windows (Configuración > Sistema > Sonido > Entrada).
+* La **opción 6** es la misma conversación escribiendo (chat).
+
+Directo por terminal:
 
 ```powershell
-.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg --manos-libres   # solo hablar
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg --voz            # ENTER y hablar
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg                  # escribiendo
 .\.venv\Scripts\python herramientas\preguntar.py mango_mochila_1.jpeg -p "¿cuántos mangos hay?" -p "¿cuál es el más grande?"
 ```
 
@@ -198,11 +207,11 @@ Preguntas de ejemplo (funcionan sin tildes, en mayúsculas o con errores de escr
 | Un fruto | ¿dónde está la manzana verde? · háblame del fruto 3 · ¿qué tan seguro estás del mango? |
 | La foto | resume la foto · ¿cómo mediste? · ¿hay frutos cortados por el borde? |
 
-Recuerda de qué se hablaba: «¿cuántos mangos hay?» y luego «¿y cuánto miden?» o «¿dónde está?». Lo que el sistema no mide (el peso) o no reconoce (otras frutas) lo dice; nunca inventa un número. Con «ayuda» muestra ejemplos.
+Por voz, con las 306 preguntas de evaluación dichas por una voz sintética, Whisper + las reglas responden con los datos correctos el **97,1 %** (297/306) sin ruido y el **97,7 %** (299/306) con ruido de fondo (señal/ruido 15 dB, como un salón con murmullo); transcribe en ~0,5 s. Recuerda de qué se hablaba: «¿cuántos mangos hay?» y luego «¿y cuánto miden?» o «¿dónde está?». Lo que el sistema no mide (el peso) o no reconoce (otras frutas) lo dice; nunca inventa un número. Con «ayuda» muestra ejemplos.
 
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 54 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
+Corre las 62 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
 
 ---
 
@@ -345,11 +354,11 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `requirements.txt` | Librerías con versiones exactas |
 | `agrovision/` | Código del sistema (segmentación, reconocimiento por objeto, cédula y medidas, madurez, estéreo) |
 | `perfiles/` | Un `.json` por fruta: tomate, banano, mango, manzana |
-| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `preguntar.py` (preguntas en español), `evaluar_consultas.py` (medir las respuestas), `ocultar_cedula.py` (tapar los datos de la cédula en fotos copiadas a mano), `probar_camara.py` |
+| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `preguntar.py` (preguntas en español, escritas o por voz), `evaluar_consultas.py` y `evaluar_voz.py` (medir las respuestas), `ocultar_cedula.py` (tapar los datos de la cédula en fotos copiadas a mano), `probar_camara.py` |
 | `data/imagenes/` | Fotos de prueba y de referencia (`cedula_*`: fotos propias con la cédula) |
 | `data/entrenamiento/` | Fotos solo para entrenar: Wikimedia Commons (créditos en `creditos.csv`) y escenas mezcladas sintéticas (`mezclas/`) |
 | `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
 | `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 54 pruebas automáticas (14 de las preguntas en lenguaje natural) |
+| `tests/` | 62 pruebas automáticas (14 de las preguntas en lenguaje natural y 8 de la voz) |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |

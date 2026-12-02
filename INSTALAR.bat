@@ -64,6 +64,14 @@ echo Registrando el kernel de Jupyter ...
 ".venv\Scripts\python.exe" -m ipykernel install --user --name agrovision --display-name "Python (AgroVision)"
 
 echo.
+echo Preparando la voz: descarga UNA vez el reconocedor de voz y la voz en espanol ^(unos 200 MB^) ...
+".venv\Scripts\python.exe" -m agrovision.voz
+if errorlevel 1 (
+    echo [AVISO] La voz no quedo lista ^(sin internet?^). Las preguntas por texto funcionan igual;
+    echo         vuelva a ejecutar INSTALAR.bat con internet para usar la voz.
+)
+
+echo.
 echo Verificando con las pruebas automaticas ...
 ".venv\Scripts\python.exe" -m pytest -q
 if errorlevel 1 (

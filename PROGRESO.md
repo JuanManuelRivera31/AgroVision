@@ -3,6 +3,41 @@
 *Actualizado: 2 de diciembre de 2026. Lo más reciente va
 primero; debajo está la bitácora de cada sesión.*
 
+## 2 de diciembre (noche): preguntas POR VOZ
+
+**Qué se hizo.** Las preguntas en lenguaje natural ahora se pueden hacer **hablando**, y el sistema **responde en
+voz alta** (como los proyectos de voz de la clase), sin internet (`agrovision/voz.py`):
+
+1. **Micrófono** (`sounddevice`, 16 kHz): la frase se detecta por la energía de la señal frente al ruido del lugar
+   (medido al empezar a escuchar) y termina tras ~1 s de pausa. Ganancia automática: el micrófono del portátil
+   entrega la voz muy baja (pico ~0.005 por el aire); se avisa si se oye demasiado bajo.
+2. **Voz a texto: Whisper** (`faster-whisper`, modelo `base`, int8 en la CPU, ~0.5 s por pregunta). Se probaron
+   `base` y `small` (más lento y no mejor) y tres contextos; el mejor fue darle **preguntas de ejemplo** (95 % frente a
+   92-93 %; la palabra «cédula» en el contexto hacía que oyera «cédula» en vez de «qué»). Se corrigen confusiones
+   del tema («mando» → mango, «más sanas» → manzanas, «miren» → miden), frases repetidas y frases que Whisper inventa
+   en el silencio («gracias por ver el video»).
+3. **Responder:** el mismo `consultas.Conversacion` que por texto.
+4. **Texto a voz: Piper**, voz neuronal en español (`es_MX-claude-high`, ya estaba en el PC); las voces de Windows de
+   este equipo son solo en inglés. El texto se adapta para leerse («20,8 cm» → «20 coma 8 centímetros»).
+
+**Cómo se usa:** `preguntar.py <foto> --voz` (ENTER y hablar; también se puede escribir) o `--manos-libres`;
+`analizar_foto.py --voz`, `tomar_foto.py --voz`; `EJECUTAR.bat` opciones 2, 3 (con ENTER) y 5 (manos libres), 6 =
+chat escrito. `INSTALAR.bat` descarga los modelos (~200 MB, una vez, a `modelos/voz/`, fuera de GitHub).
+
+**Cómo se midió** (`herramientas/evaluar_voz.py`): las 306 preguntas de evaluación dichas por la voz de Piper,
+transcritas por Whisper y respondidas: **97,1 %** (297/306) con los datos correctos sin ruido y **97,7 %**
+(299/306) con ruido de fondo (ruido rosa, señal/ruido 15 dB). También se probó **por el aire** (el parlante del
+portátil dice la pregunta y `escuchar()` la graba por el micrófono): graba la frase, ajusta el volumen y transcribe
+(«¿Cuántas manzanas hay?» → «Hay 2 manzanas»), pero el supresor de eco de Windows corta parte del sonido del propio
+parlante, así que esa prueba no sirve para medir; tiene la ventaja de que en manos libres el sistema no se oye a sí
+mismo. **Falta probar con personas en el salón** (la voz sintética es más clara que una persona).
+
+**Imágenes de resultados:** están en `resultados/detecciones/<foto>_resultado.png` en el PC; las de fotos con cédula
+no se suben a GitHub (`.gitignore`).
+
+**Pruebas:** 62 (8 nuevas de voz: texto para leer, correcciones, detección de la frase, ganancia,
+conversación simulada sin micrófono, y la ida y vuelta real voz → texto → respuesta si los modelos están).
+
 ## 2 de diciembre (tarde): preguntas en lenguaje natural sobre los resultados
 
 **Qué se hizo.** Con la visión ya validada (60/66 frutos en las 13 fotos mezcladas reales con un modelo que no
@@ -14,7 +49,7 @@ red ni clave de API (sirve en la sustentación), es reproducible y no puede inve
 **Cómo se usa**
 * `herramientas/preguntar.py <foto>` (conversación en la terminal; `-p "pregunta"` para preguntas sueltas).
 * `analizar_foto.py <foto> --preguntar` y `tomar_foto.py --preguntar`: después del resumen.
-* `EJECUTAR.bat`, opción 5 (y las opciones 2 y 3 terminan ofreciendo preguntas).
+* `EJECUTAR.bat`: en ese momento, opción 5 (hoy es la 6; las opciones 2, 3 y 5 son por voz, ver la entrada de la noche).
 * Notebook, sección 1.3 (lista `PREGUNTAS`).
 
 **Qué entiende.** 16 intenciones sobre los frutos: conteo (con filtros de fruta, etapa, negación, tamaño, umbral

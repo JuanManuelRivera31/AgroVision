@@ -2,7 +2,7 @@
 
 **Sistema inteligente de detección, conteo, estimación de tamaño y clasificación de madurez de frutos mediante visión computacional estereoscópica.**
 
-Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Sobre el resultado se pueden hacer **preguntas en español** («¿cuántas manzanas maduras hay?», «¿cuánto mide el plátano?», «¿cuál debo comer primero?»). Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura; en una manzana verde, *Verde* solo dice que es verde).
+Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Sobre el resultado se pueden hacer **preguntas en español, escritas o por voz** («¿cuántas manzanas maduras hay?», «¿cuánto mide el plátano?», «¿cuál debo comer primero?»). Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura; en una manzana verde, *Verde* solo dice que es verde).
 
 ---
 
@@ -42,7 +42,8 @@ AgroVision/
 │                             evaluar_reconocedor.py (mide con fotos no vistas),
 │                             generar_mezclas.py (escenas mezcladas sintéticas),
 │                             ocultar_cedula.py (tapa los datos de la cédula en fotos),
-│                             preguntar.py (preguntas en español sobre una foto),
+│                             preguntar.py (preguntas en español sobre una foto, escritas o por voz),
+│                             evaluar_voz.py (mide las preguntas habladas),
 │                             evaluar_consultas.py (mide las respuestas en lenguaje natural),
 │                             banco.py y buscar_parametros.py (ajustar un perfil),
 │                             probar_camara.py y revisar_tablero.py
@@ -55,6 +56,7 @@ AgroVision/
 │   ├── referencia.py         Cédula de referencia: detección, homografía y medidas en mm
 │   ├── resumen.py            Análisis completo de una foto (frutas, madurez, cm) y resumen
 │   ├── consultas.py          Preguntas en lenguaje natural (español) sobre el resultado
+│   ├── voz.py                Preguntas por VOZ: micrófono, Whisper (voz a texto) y Piper (texto a voz)
 │   ├── caracteristicas.py    Descriptores geométricos y de color por tomate
 │   ├── clasificacion.py      Reglas de madurez + SVM / k-NN / árbol
 │   ├── estereo.py            Calibración, stereoCalibrate, rectificación, SGBM, 3D
@@ -99,7 +101,7 @@ Sobre el resultado de una foto se pueden hacer **preguntas en español, escritas
 .\.venv\Scripts\python herramientas\tomar_foto.py --preguntar                           # foto nueva + preguntas
 ```
 
-También en la sección 1.3 del notebook (lista `PREGUNTAS`) y en la opción 5 de `EJECUTAR.bat`. Ejemplo con `cedula_juntas_1.jpeg`:
+También en la sección 1.3 del notebook (lista `PREGUNTAS`) y en la opción 6 de `EJECUTAR.bat` (escribiendo; por voz, ver abajo). Ejemplo con `cedula_juntas_1.jpeg`:
 
 ```
 Pregunta : ¿Cuántos frutos están maduros?
@@ -115,6 +117,25 @@ Respuesta: Consumir primero el banano (fruto 2): está sobremaduro. Después, lo
 ```
 
 Entiende: cuántos hay (de una fruta, de una etapa, que no estén maduros, que midan más de X cm, con más del 90 % de seguridad), si hay alguno, cuáles son, cuánto miden (y en promedio), el más grande / largo / maduro / seguro / a la derecha, la madurez de una fruta, «¿el mango está maduro?», porcentajes, comparaciones («¿hay más manzanas que tomates?»), qué consumir primero o guardar, dónde está cada fruto, la seguridad del reconocimiento, cómo se midió (cédula o altura fija), frutos cortados por el borde, el detalle de un fruto («háblame del fruto 3», «el tercer plátano») y un resumen. Sinónimos y forma de hablar: plátano / guineo / banana, biche, pintón, pasado, «listo para comer», manzana roja; sin tildes, en mayúsculas y con errores de escritura («cuantas mansanas ay»). Recuerda el tema: «¿cuántos mangos hay?» → «¿y cuánto miden?» → «¿dónde está?». Lo que el sistema no mide (el peso) o no reconoce (peras, naranjas) lo dice; nunca inventa un número.
+
+### Preguntas por voz
+
+Las mismas preguntas se pueden hacer **hablando**, y el sistema **responde en voz alta** (y en pantalla), sin internet:
+
+```powershell
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg --voz            # ENTER y hablar
+.\.venv\Scripts\python herramientas\preguntar.py cedula_juntas_1.jpeg --manos-libres   # solo hablar
+.\.venv\Scripts\python herramientas\tomar_foto.py --voz                                # foto nueva + voz
+```
+
+En `EJECUTAR.bat`: opciones 2 y 3 (analizar o tomar una foto y luego preguntar por voz) y 5 (manos libres). Se habla después de ver `(escuchando...)`; la grabación termina sola tras una pausa de ~1 s. «salir» (dicho o escrito) termina. Con `--voz` también se puede escribir la pregunta en vez de hablar.
+
+* **Escuchar:** micrófono a 16 kHz (`sounddevice`); se detecta cuándo empieza y termina la frase por la energía de la señal frente al ruido del lugar, y se ajusta el volumen (los micrófonos de portátil entregan la voz muy baja).
+* **Voz a texto:** **Whisper** (`faster-whisper`, modelo `base`, en la CPU), en español, con preguntas de ejemplo como contexto para que escriba bien «pintón», «sobremaduro», «plátano»; se corrigen confusiones típicas («mando» → mango, «más sanas» → manzanas), frases repetidas y frases que Whisper inventa en el silencio.
+* **Responder:** el mismo `consultas.Conversacion` que por texto (nunca inventa un número).
+* **Texto a voz:** **Piper**, voz neuronal en español (`es_MX-claude-high`); el texto se adapta para leerse bien («20,8 cm» → «20 coma 8 centímetros», «%» → «por ciento»).
+
+Los modelos (~200 MB) se descargan una vez con `INSTALAR.bat` (o `python -m agrovision.voz`) en `modelos/voz/` y no se suben a GitHub. **Qué tan bien funciona** (`herramientas/evaluar_voz.py`): con las 306 preguntas de evaluación dichas por una voz sintética, Whisper + las reglas responden con los datos correctos el **97,1 %** (297/306) sin ruido y el **97,7 %** (299/306) con ruido de fondo (señal/ruido 15 dB, como un salón con murmullo); transcribe en ~0,5 s. Es una voz sintética, más clara que una persona en un salón: con personas conviene probar en el lugar, hablar a 30-50 cm del micrófono y usar el modo ENTER si hay mucho ruido.
 
 ### Seguir entrenando con fotos propias
 El reconocedor mejora con fotos de la misma cámara y del mismo lugar donde se usa. **Lo que más falta hoy: fotos reales de manzana y de mango** (las de manzana son de internet) y fotos reales con frutas mezcladas.
@@ -189,6 +210,8 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 
 **Preguntas en lenguaje natural (`consultas.py`):** sin internet ni modelos externos. (1) Se normaliza el texto (minúsculas, sin tildes, abreviaturas, errores de escritura corregidos con `difflib` contra el vocabulario, palabras comunes protegidas). (2) Se extrae lo que se pregunta (`Consulta`): frutas y sinónimos (con la palabra que usó el usuario para responder igual), etapas y colores, negación, número u ordinal de fruto, umbrales con unidades (cm, mm, %), superlativos, medida (largo / grosor / diámetro / área), promedio o total, posición y tamaño relativo. (3) La intención sale de reglas en orden de prioridad (16 intenciones sobre los frutos, más ayuda, saludo, peso, tiempo, frutas no reconocidas y «no entendí»). (4) La respuesta se arma solo con la tabla del análisis (`Resultados`: cm y posición 0-1 de cada fruto), con concordancia de género y número. `Conversacion` recuerda la fruta, los frutos o el ganador del superlativo anterior, y parte «¿cuántos mangos hay y cuánto miden?» en dos preguntas. Evaluación (`evaluar_consultas.py`): 306 preguntas con la intención y los datos esperados, sobre 6 fotos reales.
 
+**Preguntas por voz (`voz.py`):** micrófono → detección de la frase por energía (umbral = 4 × ruido del lugar, medido en los primeros 0,3 s) → ganancia automática → Whisper `base` (int8, CPU; contexto con preguntas de ejemplo: frente a una lista de palabras y a nada, dio más aciertos en las 306 preguntas habladas) → correcciones del tema → `consultas` → Piper (es_MX). Evaluación: cada pregunta de evaluación se sintetiza con Piper, se le puede sumar ruido rosa a una relación señal/ruido dada y se transcribe.
+
 ## 5. Estado del proyecto
 
 | Componente | Implementado | Verificado | Cómo se verificó / qué falta |
@@ -208,6 +231,7 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 | Evaluación (conteo, P/R, confusión, errores) | ✅ | ✅ | `herramientas/evaluar_reconocedor.py` (validación cruzada por foto); falta comparar los cm con medidas de regla (`data/medidas_reales.csv`) |
 | Medida con la cédula | ✅ | ✅ sintético · ✅ 43 fotos reales | Sintético: disco de 60 mm medido ±3 %, escala de la tarjeta ±2 % con giros de 0°, 8° y 85°, tapada en parte por un fruto y con la foto inclinada. Real: cédula hallada en las 43 fotos con cédula (también con un tomate encima o la foto inclinada) y en ninguna de las 75 sin cédula; los mismos 5 tomates fotografiados 7 veces dan el mismo diámetro ±1.5 %. Tapar los datos de la cédula no cambia la escala (≤ 0.013 %). **Falta comparar con regla** |
 | Preguntas en lenguaje natural | ✅ | ✅ 306 preguntas | En tres grupos de preguntas nuevos, medidos antes de ajustar las reglas con ellos: 95.6 % (n = 68), 89.2 % (n = 65) y 90.3 % (n = 62) entendidas y respondidas con los datos correctos; corregidos esos errores, las 306 pasan (pruebas automáticas); escritas sin tildes, en mayúsculas o con un error de tipeo, también el 100 %. Es un sistema de reglas: una forma de preguntar muy distinta puede no entenderse (entonces lo dice y da ejemplos) |
+| Preguntas por voz | ✅ | ✅ voz sintética · ⏳ personas | Con las 306 preguntas de evaluación dichas por una voz sintética, Whisper + las reglas responden con los datos correctos el **97,1 %** (297/306) sin ruido y el **97,7 %** (299/306) con ruido de fondo (señal/ruido 15 dB, como un salón con murmullo); transcribe en ~0,5 s. Probado también por el aire (parlante → micrófono del portátil): graba y transcribe, aunque el supresor de eco de Windows corta parte del sonido del propio parlante. **Falta probar con personas en el salón** |
 | Reconocimiento por objeto (frutas mezcladas, no_fruta) | ✅ | ✅ fotos no vistas | 13 fotos reales con frutas mezcladas, con un modelo que no las vio: 60/66 frutos bien (91 %), 6 objetos de más. Ver la tabla "Reconocimiento" abajo |
 
 "Sintético" = imágenes generadas por las pruebas en `tests/` con geometría y colores conocidos. Comprueban que el código calcula correctamente; **no son resultados del sistema sobre tomates reales**.

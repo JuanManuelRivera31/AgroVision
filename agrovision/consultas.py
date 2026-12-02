@@ -615,6 +615,10 @@ def _intencion(c: Consulta, s: str) -> str:
         return "saludo"
     if hay_objeto:
         return "listado"
+    # Algo sobre "la foto" que no se entendió del todo (p. ej. por voz, "resúmeme la foto"
+    # oído como "¿eso me la foto?"): lo más útil es el resumen.
+    if _tiene(t, ["foto", "fotos", "imagen"]) and len(t.split()) <= 6:
+        return "resumen"
     return "no_entendido"
 
 
