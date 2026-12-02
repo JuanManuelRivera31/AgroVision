@@ -49,7 +49,7 @@ ARCHIVO_MODELO = cfg.DIR_MODELOS / "reconocedor_frutas.joblib"
 DIR_CACHE = cfg.DIR_MODELOS / "cache_objetos"
 # Escenas mezcladas sintéticas (herramientas/generar_mezclas.py): de qué fotos salió cada una.
 ARCHIVO_FUENTES = cfg.DIR_ENTRENAMIENTO / "mezclas" / "fuentes.csv"
-VERSION_CARACTERISTICAS = "v4"
+VERSION_CARACTERISTICAS = "v6"
 BINS_TONO = 18                 # histograma de tono en 18 franjas de 10 (H de OpenCV: 0-179)
 LADO_TRABAJO = 1280
 AUMENTOS_POR_FOTO = 3          # variantes aumentadas de cada foto (además de la original)
@@ -59,6 +59,14 @@ PROB_MIN_PROPIO = 0.45         # prob. mínima si la fruta coincide con el perfi
 PROB_MIN_AJENO = 0.80          # si lo halló el perfil de otra fruta, se exige más
 SOLAPE_MAX = 0.30              # dos objetos que se pisan más que esto son el mismo fruto
 AREA_REL_MIN = 0.30            # trozos menores que 0.3 x el fruto típico de su fruta se descartan
+# Largo máximo (mm, tal como se ve en la foto con la cédula) de UN fruto de cada fruta: un
+# candidato más largo es de dos frutos juntos y no puede reemplazar a sus trozos.
+LARGO_MAX_MM = {"tomate": 115.0, "manzana": 125.0, "mango": 190.0, "banano": 300.0}
+# Largo mínimo (mm) de un fruto ENTERO: con la cédula en la foto, un objeto más chico es
+# un trozo (el borde rojo de un mango, un pedazo de tela roja), no un fruto. Medidos en
+# las fotos propias: tomate >= 57, manzana >= 68, mango >= 110, plátano >= 141 mm.
+LARGO_MIN_MM = {"tomate": 35.0, "manzana": 40.0, "mango": 55.0, "banano": 70.0}
+ALARGAMIENTO_MAX_REDONDO = 1.5  # sin cédula, para tomate y manzana (dos frutos juntos dan ~2)
 
 
 # ---------------------------------------------------------------------------
@@ -132,6 +140,23 @@ def caracteristicas_objeto(img: np.ndarray, det: Deteccion) -> dict:
     }
 
 
+COLUMNAS_MM = ("mm_largo", "mm_ancho", "mm_diam")
+
+
+def medidas_mm(det: Deteccion, tarjeta) -> dict:
+    """Tamaño real del objeto (mm) con la cédula de la foto; NaN si no hay cédula.
+
+    Es la característica que mejor separa frutas de color parecido y tamaño distinto
+    (manzana verde de 7-8 cm frente a mango verde de 11-14 cm; tomate frente a mango).
+    """
+    if tarjeta is None:
+        return dict.fromkeys(COLUMNAS_MM, np.nan)
+    c = tarjeta.a_mm(det.contorno).astype(np.float32)
+    (_, _), (l1, l2), _ = cv2.minAreaRect(c)
+    return {"mm_largo": float(max(l1, l2)), "mm_ancho": float(min(l1, l2)),
+            "mm_diam": float(2 * np.sqrt(abs(cv2.contourArea(c)) / np.pi))}
+
+
 def columnas_caracteristicas(df: pd.DataFrame) -> list[str]:
     fuera = {"perfil", "id", "area", "x", "y", "w", "h", "imagen", "variante", "fruta"}
     return [c for c in df.columns if c not in fuera]
@@ -145,9 +170,10 @@ def perfiles_deteccion() -> dict:
 
     Sin área mínima relativa: en una foto con plátanos y tomates, el "fruto típico"
     del perfil del tomate lo fijarían los plátanos y se perderían los tomates. El
-    filtro de tamaño relativo se aplica después, ya separado por fruta.
+    filtro de tamaño relativo se aplica después, ya separado por fruta. Con separación
+    por color: dos frutos distintos que se tocan dan candidatos separados.
     """
-    return {f: cfg.cargar_perfil(f, area_min_rel=0.0) for f in cfg.listar_perfiles()}
+    return {f: cfg.cargar_perfil(f, area_min_rel=0.0, partir_por_color=True) for f in cfg.listar_perfiles()}
 
 
 def cargar_trabajo(ruta) -> tuple[np.ndarray, float]:
@@ -156,12 +182,14 @@ def cargar_trabajo(ruta) -> tuple[np.ndarray, float]:
 
 
 def generar_candidatos(img: np.ndarray, perfiles: dict | None = None,
-                       excluir: np.ndarray | None = None, con_fondo: bool = True) -> tuple[pd.DataFrame, dict]:
+                       excluir: np.ndarray | None = None, con_fondo: bool = True,
+                       tarjeta=None) -> tuple[pd.DataFrame, dict]:
     """Segmenta ``img`` (ya a la resolución de trabajo) con cada perfil y mide cada objeto.
 
     Además de los perfiles de fruta, con ``con_fondo`` se usa el detector genérico
     (``segmentar_fondo``: lo que se aparta del color del fondo), que encuentra frutos
-    en fondos o con colores para los que no se ajustó ningún perfil.
+    en fondos o con colores para los que no se ajustó ningún perfil. Con ``tarjeta``
+    (la cédula de ESA imagen) se agrega el tamaño real de cada objeto en mm.
     Devuelve (tabla de candidatos, {perfil: ResultadoSegmentacion}).
     """
     perfiles = perfiles or perfiles_deteccion()
@@ -174,7 +202,7 @@ def generar_candidatos(img: np.ndarray, perfiles: dict | None = None,
             x, y, w, h = d.bbox
             filas.append({"perfil": fruta, "id": d.id, "area": float(cv2.contourArea(d.contorno)),
                           "x": x, "y": y, "w": w, "h": h,
-                          **caracteristicas_objeto(res.imagen, d)})
+                          **caracteristicas_objeto(res.imagen, d), **medidas_mm(d, tarjeta)})
     return pd.DataFrame(filas), segs
 
 
@@ -206,15 +234,22 @@ def etiquetar(cajas_cand: list[tuple], gt: list[tuple]) -> list:
     * IoU >= 0.5 con una caja -> su fruta (o ``no_fruta``).
     * Trozo de un fruto (>= 70 % de su área dentro de la caja de un fruto) -> esa fruta.
     * Casi nada de su área (< 15 %) sobre frutos anotados -> ``no_fruta``.
-    * Lo demás (p. ej. dos frutos fundidos en uno) -> None (no se usa).
+    * Dos o más frutos fundidos en una región (cada uno con >= 60 % de su caja dentro)
+      -> ``no_fruta``: el reconocedor aprende que eso NO es un fruto (si no, una región
+      con un tomate y una manzana pegados salía como un "mango" grande).
+    * Lo demás -> None (no se usa).
     Una caja ``ignorar`` (objeto ambiguo) hace que lo que la toque no se use.
     """
     salida = []
+    frutos = [g for g, f in gt if f not in (NO_FRUTA, IGNORAR)]
     for c in cajas_cand:
         cx, cy, cw, ch = c
         area_c = max(cw * ch, 1)
         if any(iou(c, g) >= 0.3 or _frac_dentro(c, g) >= 0.5 for g, f in gt if f == IGNORAR):
             salida.append(None)
+            continue
+        if sum(_frac_dentro(g, c) >= 0.6 for g in frutos) >= 2:
+            salida.append(NO_FRUTA)
             continue
         mejor = max(gt, key=lambda g: iou(c, g[0]), default=None)
         if mejor is not None and iou(c, mejor[0]) >= 0.5:
@@ -355,7 +390,7 @@ def objetos_de_variante(tarea: tuple) -> tuple:
     from .referencia import detectar_tarjeta
     tarjeta = detectar_tarjeta(img)
     excluir = tarjeta.mascara(img.shape) if tarjeta else None
-    df, _ = generar_candidatos(img, excluir=excluir)
+    df, _ = generar_candidatos(img, excluir=excluir, tarjeta=tarjeta)
     DIR_CACHE.mkdir(parents=True, exist_ok=True)
     df.to_csv(ruta_csv, index=False)
     ruta_json.write_text(json.dumps({"M": M.tolist()}))
@@ -408,7 +443,7 @@ def cargar_escala(nombre: str) -> tuple:
     return _ESCALAS[nombre]
 
 
-def nuevo_clasificador():
+def nueva_svm():
     """SVM (núcleo RBF) con clases balanceadas y probabilidades (Platt).
 
     Hay muchos más ejemplos de tomate y de ``no_fruta`` que de las demás frutas: sin
@@ -421,6 +456,49 @@ def nuevo_clasificador():
     # Las probabilidades salen de una calibración sigmoide (Platt) con validación cruzada.
     return make_pipeline(StandardScaler(), CalibratedClassifierCV(
         SVC(C=10, gamma="scale", class_weight="balanced"), method="sigmoid", ensemble=False))
+
+
+class ClasificadorConEscala:
+    """Dos SVM: una con color, forma y textura (sirve para cualquier foto) y otra que
+    además usa el TAMAÑO REAL en mm, para los objetos de fotos con la cédula.
+
+    Se usa como un clasificador de scikit-learn (``fit``, ``predict_proba``,
+    ``predict``, ``classes_``) sobre la tabla de candidatos completa: cada SVM toma
+    sus columnas. La de tamaño solo se entrena si hay suficientes ejemplos con cédula
+    de todas las clases.
+    """
+
+    def fit(self, X: pd.DataFrame, y) -> "ClasificadorConEscala":
+        X, y = pd.DataFrame(X), np.asarray(y)
+        self.cols_base = [c for c in X.columns if c not in COLUMNAS_MM]
+        self.cols_mm = list(X.columns)
+        self.base = nueva_svm().fit(X[self.cols_base], y)
+        self.classes_ = self.base.classes_
+        con = self._con_escala(X)
+        self.usa_mm = bool(con.sum() >= 100 and set(y[con]) == set(y))
+        self.con_mm = nueva_svm().fit(X.loc[con, self.cols_mm], y[con]) if self.usa_mm else None
+        return self
+
+    @staticmethod
+    def _con_escala(X: pd.DataFrame) -> np.ndarray:
+        if not all(c in X for c in COLUMNAS_MM):
+            return np.zeros(len(X), bool)
+        return X[list(COLUMNAS_MM)].notna().all(axis=1).to_numpy()
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        X = pd.DataFrame(X)
+        p = self.base.predict_proba(X[self.cols_base])
+        con = self._con_escala(X)
+        if self.usa_mm and con.any():
+            p[con] = self.con_mm.predict_proba(X.loc[con, self.cols_mm])   # mismas clases y orden
+        return p
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        return self.classes_[self.predict_proba(X).argmax(axis=1)]
+
+
+def nuevo_clasificador() -> ClasificadorConEscala:
+    return ClasificadorConEscala()
 
 
 def entrenar(guardar: bool = True, df: pd.DataFrame | None = None):
@@ -516,6 +594,30 @@ def _solape(a: Deteccion, b: Deteccion) -> float:
     return inter / max(menor, 1)
 
 
+def _dentro_de(a: Deteccion, b: Deteccion) -> float:
+    """Fracción de la máscara de ``a`` que cae dentro de la de ``b``."""
+    ax, ay, aw, ah = a.bbox
+    bx, by, bw, bh = b.bbox
+    x0, y0 = max(ax, bx), max(ay, by)
+    x1, y1 = min(ax + aw, bx + bw), min(ay + ah, by + bh)
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    ma = a.mascara_local[y0 - ay:y1 - ay, x0 - ax:x1 - ax] > 0
+    mb = b.mascara_local[y0 - by:y1 - by, x0 - bx:x1 - bx] > 0
+    return np.count_nonzero(ma & mb) / max(np.count_nonzero(a.mascara_local), 1)
+
+
+def _un_solo_fruto(df: pd.DataFrame, j) -> bool:
+    """¿El candidato ``j`` tiene el tamaño (con cédula) o la forma (sin ella) de UN fruto?"""
+    fruta = df.at[j, "clase"]
+    largo = df.at[j, "mm_largo"] if "mm_largo" in df else np.nan
+    if pd.notna(largo):
+        return largo <= LARGO_MAX_MM.get(fruta, np.inf)
+    if fruta in ("tomate", "manzana"):
+        return df.at[j, "alargamiento"] <= ALARGAMIENTO_MAX_REDONDO
+    return True
+
+
 def _unir_trozos(df: pd.DataFrame, aceptados: list, dets: dict, det_de) -> list:
     """Une a su vecino de la misma fruta los objetos aceptados mucho menores que el típico.
 
@@ -604,7 +706,7 @@ def detectar_frutas(img_bgr: np.ndarray, modelo=None, columnas=None, usar_tarjet
     perfiles = perfiles_deteccion()
     if frutas:
         perfiles = {f: p for f, p in perfiles.items() if f in frutas}
-    df, segs = generar_candidatos(img, perfiles, excluir)
+    df, segs = generar_candidatos(img, perfiles, excluir, tarjeta=tarjeta)
     etapas = {k: v for k, v in next(iter(segs.values())).etapas.items() if k in ("hsv", "lab")} if segs else {}
     if df.empty:
         return DeteccionFrutas(img, escala, [], df, segs, tarjeta, etapas)
@@ -629,6 +731,13 @@ def detectar_frutas(img_bgr: np.ndarray, modelo=None, columnas=None, usar_tarjet
                               [df["prob_clase"], 0.95 * df["prob_clase"], 0.9 * df["prob_clase"]], 0.0)
     df["decision"] = np.where(~es_fruta, "no es fruta",
                               np.where(propio | generico | ajeno, "", "dudoso"))
+    # 1b) Con la cédula se conoce el tamaño: lo que es mucho más chico que un fruto
+    #     entero de su fruta es un trozo (el borde de otro fruto, un pedazo de tela).
+    if "mm_largo" in df:
+        minimo = df["clase"].map(LARGO_MIN_MM).fillna(0.0)
+        chico = (df["puntaje"] > 0) & df["mm_largo"].notna() & (df["mm_largo"] < minimo)
+        df.loc[chico, "puntaje"] = 0.0
+        df.loc[chico, "decision"] = "muy pequeño"
 
     # 2) Supresión de repetidos: el mismo fruto hallado por varios perfiles. Primero
     #    van los candidatos del perfil PROPIO de su fruta (su segmentación está hecha
@@ -662,9 +771,10 @@ def detectar_frutas(img_bgr: np.ndarray, modelo=None, columnas=None, usar_tarjet
         for j in df.index[(df["decision"] == "repetido") & (df["clase"] == df.at[i, "clase"])]:
             b_j = det_de(j)
             area_j = np.count_nonzero(b_j.mascara_local)
-            if not 1.3 * area_i <= area_j <= 3 * area_i or _solape(a_i, b_j) < 0.8:
+            if not 1.3 * area_i <= area_j <= 4 * area_i or _solape(a_i, b_j) < 0.8:
                 continue
-            if any(_solape(b_j, det_de(o)) > 0.15 for o in aceptados if o != i):
+            if not _un_solo_fruto(df, j) or \
+                    any(_dentro_de(det_de(o), b_j) > 0.15 for o in aceptados if o != i):
                 continue
             clave = (df.at[j, "grupo"] == 0, df.at[j, "prob_clase"])
             if mejor is None or clave > mejor[0]:
@@ -673,6 +783,32 @@ def detectar_frutas(img_bgr: np.ndarray, modelo=None, columnas=None, usar_tarjet
             j = mejor[1]
             aceptados[aceptados.index(i)] = j
             df.at[i, "decision"], df.at[j, "decision"] = "trozo", "aceptado"
+
+    # 2b') Un fruto partido en VARIOS trozos aceptados (manzana roja con rayas, brillos o
+    #      etiqueta): si otro perfil o el detector genérico lo halló entero (misma fruta),
+    #      ese candidato contiene a los trozos, no pisa a ningún otro objeto y tiene el
+    #      tamaño y la forma de UN fruto, reemplaza a todos los trozos.
+    reemplazos = df.index[(df["decision"] == "repetido") & (df["clase"] != NO_FRUTA)
+                          & (df["prob_clase"] >= PROB_MIN_PROPIO)]
+    for j in sorted(reemplazos, key=lambda j: -df.at[j, "area"]):
+        if df.at[j, "decision"] != "repetido":
+            continue
+        b_j = det_de(j)
+        trozos = [i for i in aceptados if df.at[i, "clase"] == df.at[j, "clase"]
+                  and _solape(det_de(i), b_j) >= 0.7]
+        if len(trozos) < 2 or not _un_solo_fruto(df, j):
+            continue
+        # Que no se coma a otro fruto: ninguno puede quedar dentro en más de un 15 %.
+        if any(_dentro_de(det_de(o), b_j) > 0.15 for o in aceptados if o not in trozos):
+            continue
+        area_j = np.count_nonzero(b_j.mascara_local)
+        if sum(np.count_nonzero(det_de(i).mascara_local) for i in trozos) < 0.35 * area_j:
+            continue
+        for i in trozos:
+            aceptados.remove(i)
+            df.at[i, "decision"] = "trozo"
+        aceptados.append(j)
+        df.at[j, "decision"] = "aceptado"
 
     # 2c) Un fruto partido en dos por su perfil (p. ej. la punta con manchas de un banano):
     #     un objeto pequeño que toca a otro de la misma fruta se une a él si la unión

@@ -188,6 +188,12 @@ class ParametrosSegmentacion:
     # decide si es fruto o mueble, y su medida se marca como incompleta. 0 = desactivado.
     borde_max_frac: float = 0.35
 
+    # Separación por color de regiones descartadas por su forma (dos frutos de color
+    # distinto que se tocan, p. ej. un plátano negro pegado a un mango). Solo se activa
+    # al buscar candidatos de frutas mezcladas (``reconocimiento.perfiles_deteccion``):
+    # ahí el reconocedor decide qué trozo es fruto y cuál sobra.
+    partir_por_color: bool = False
+
     # Fusión de trozos: tras partir un candidato con semillas de bordes, dos trozos
     # vecinos se vuelven a unir si su frontera común mide al menos esta fracción del
     # diámetro del menor (son partes de un mismo fruto con manchas). 0 = desactivado.

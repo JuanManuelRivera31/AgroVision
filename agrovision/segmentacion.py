@@ -329,6 +329,18 @@ def segmentar(img_bgr: np.ndarray, p: ParametrosSegmentacion,
         if not motivo and p.borde_max_frac > 0 and \
                 fraccion_en_marco(cr, img.shape) > p.borde_max_frac:
             motivo = "cortado por el borde de la foto (mueble o fondo)"
+        if motivo and p.partir_por_color and motivo.startswith(MOTIVOS_DE_FORMA):
+            # Dos frutos de distinto color que se tocan (plátano negro junto a un
+            # mango) forman una región con forma rara: se prueba a separarlos por color.
+            partes = []
+            for cp in partir_por_color(cr, pre["lab"], area_min):
+                mp, mask_p, frac_p = _medir_region(cp, distintiva)
+                en_marco_ok = p.borde_max_frac <= 0 or fraccion_en_marco(cp, img.shape) <= p.borde_max_frac
+                if en_marco_ok and not _validar(cp, mp, frac_p, area_min, area_max, p, True):
+                    partes.append((cp, mp["bbox"], mask_p, frac_p, True))
+            if partes:
+                aceptadas += partes
+                continue
         if motivo:
             rechazadas.append(Rechazo(cr, mr["bbox"], motivo))
         else:
@@ -710,6 +722,71 @@ def _unir_pintones(distintivas, verdes, p, forma, holgura: int = 7):
         else:
             nuevas_distintivas.append((cc, div))
     return nuevas_distintivas, [v for j, v in enumerate(verdes) if j not in usadas]
+
+
+MOTIVOS_DE_FORMA = ("poco circular", "poco sólido", "alargado")
+
+
+def partir_por_color(c: np.ndarray, lab: np.ndarray, area_min: float,
+                     dist_min: float = 28.0, frac_min: float = 0.12) -> list:
+    """Parte una región en sus colores dominantes (2 y 3 grupos) si son muy distintos.
+
+    k-medias sobre L*a*b* de los píxeles de la región (L* con medio peso: una sombra no
+    es otro fruto). De cada color se toma su trozo principal (el mayor) y los píxeles
+    sueltos (reflejos, la cara más clara de un plátano) pasan al trozo principal más
+    cercano: así ningún fruto queda con muescas. Con 3 grupos se separa, p. ej., un
+    plátano negro de un mango rojo y amarillo. Devuelve el contorno de cada trozo que
+    ocupe al menos ``frac_min`` de la región (los candidatos que sobren los descarta
+    después el reconocedor).
+    """
+    x, y, w, h = cv2.boundingRect(c)
+    local = np.zeros((h, w), np.uint8)
+    cv2.drawContours(local, [_desplazar(c, -x, -y)], -1, 255, cv2.FILLED)
+    dentro = local > 0
+    area = int(dentro.sum())
+    if area < 2 * area_min:
+        return []
+    px = lab[y:y + h, x:x + w][dentro].astype(np.float32) * np.float32([0.5, 1.0, 1.0])
+    criterio = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 0.5)
+    lado = max(9, int(0.04 * max(w, h)) | 1)
+    salida = []
+    for k in (2, 3):
+        _, etiq, centros = cv2.kmeans(px, k, None, criterio, 2, cv2.KMEANS_PP_CENTERS)
+        if min(float(np.linalg.norm(centros[i] - centros[j]))
+               for i in range(k) for j in range(i + 1, k)) < dist_min:
+            continue
+        mapa = np.zeros((h, w), np.int32) - 1
+        mapa[dentro] = etiq.ravel()
+        principales = []
+        for j in range(k):
+            m = cv2.medianBlur((mapa == j).astype(np.uint8) * 255, min(lado, 25) | 1)
+            m = cv2.morphologyEx(m, cv2.MORPH_OPEN, kernel_eliptico(9)) & local
+            n, etiquetas, st, _ = cv2.connectedComponentsWithStats(m)
+            if n > 1:
+                mayor = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+                if st[mayor, cv2.CC_STAT_AREA] >= frac_min * area:
+                    principales.append(((etiquetas == mayor) * 255).astype(np.uint8))
+        if len(principales) < 2:
+            continue
+        # Cada píxel de la región va al trozo principal más cercano.
+        dist = np.stack([cv2.distanceTransform(255 - m, cv2.DIST_L2, 5) for m in principales])
+        asignado = np.argmin(dist, axis=0)
+        trozos = [((asignado == j) & dentro).astype(np.uint8) * 255 for j in range(len(principales))]
+        # Ranuras estrechas que el color no cubrió (la cara más clara de un plátano) se
+        # cierran, sin invadir los otros trozos; luego se suaviza el borde, que en la
+        # máscara de color es dentado y bajaría la circularidad de un fruto entero.
+        k_ranura = kernel_eliptico(max(lado, int(0.06 * max(w, h)) | 1))
+        for j, m in enumerate(trozos):
+            otros = np.zeros_like(m)
+            for i, o in enumerate(trozos):
+                if i != j:
+                    otros |= o
+            m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k_ranura) & ~otros
+            m = (cv2.GaussianBlur(m, (0, 0), max(3.0, lado / 6)) > 127).astype(np.uint8) * 255
+            cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            if cs:
+                salida.append(_desplazar(max(cs, key=cv2.contourArea), x, y))
+    return salida
 
 
 def _validar(c: np.ndarray, m: dict, frac_distintiva: float, area_min: float, area_max: float,

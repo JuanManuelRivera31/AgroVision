@@ -547,6 +547,46 @@ def test_detecta_la_cedula_y_su_escala():
     assert ref.detectar_tarjeta(img) is None
 
 
+def test_cedula_tapada_en_parte_o_foto_inclinada():
+    from agrovision import referencia as ref
+    # Un tomate (disco rojo) apoyado sobre una esquina de la tarjeta.
+    img = _escena_con_tarjeta(3.0, 8.0)
+    cv2.circle(img, (220, 380), 75, (30, 40, 200), cv2.FILLED)
+    t = ref.detectar_tarjeta(img)
+    assert t is not None
+    assert t.mm_por_px == pytest.approx(1 / 3.0, rel=0.03)
+    # Foto algo inclinada: la tarjeta se ve achatada (proporción 1.80 en vez de 1.59).
+    img = np.full((900, 1200, 3), 35, np.uint8)
+    q = np.float32([[200, 200], [200 + 85.6 * 3, 200], [200 + 85.6 * 3, 200 + 53.98 * 3 * 0.88],
+                    [200, 200 + 53.98 * 3 * 0.88]])
+    cv2.fillConvexPoly(img, q.astype(np.int32), (225, 230, 235))
+    assert ref.detectar_tarjeta(img) is not None
+    # Un paralelogramo muy torcido claro no es una tarjeta.
+    img = np.full((900, 1200, 3), 35, np.uint8)
+    cv2.fillConvexPoly(img, np.int32([[300, 300], [560, 300], [660, 460], [400, 460]]), (225, 230, 235))
+    assert ref.detectar_tarjeta(img) is None
+
+
+def test_ocultar_datos_de_la_cedula_sin_cambiar_la_medida():
+    from agrovision import referencia as ref
+    img = _escena_con_tarjeta(3.0, 8.0)
+    cv2.circle(img, (220, 380), 75, (30, 40, 200), cv2.FILLED)     # tomate encima de una esquina
+    t = ref.detectar_tarjeta(img)
+    tapada, t2 = ref.ocultar_datos_tarjeta(img)
+    assert t2 is not None
+    # El "texto" oscuro desaparece...
+    assert tapada[276:326, 300:392].min() > 150
+    # ...el tomate que está encima de la tarjeta se conserva...
+    assert np.array_equal(tapada[380, 220], img[380, 220])
+    # ...y la tarjeta se sigue detectando con la misma escala.
+    t3 = ref.detectar_tarjeta(tapada)
+    assert t3.mm_por_px == pytest.approx(t.mm_por_px, rel=0.002)
+    # Sin tarjeta, la foto no cambia.
+    vacia = np.full((300, 400, 3), 35, np.uint8)
+    salida, nada = ref.ocultar_datos_tarjeta(vacia)
+    assert nada is None and np.array_equal(salida, vacia)
+
+
 def test_mide_un_disco_con_la_cedula():
     from agrovision import referencia as ref
     img = _escena_con_tarjeta(3.0, 8.0)
@@ -588,15 +628,42 @@ def test_detector_generico_encuentra_frutos_sobre_fondo_de_color():
     assert res.conteo == 2
 
 
+def test_platano_oscuro_pegado_a_un_mango_se_separa_por_color():
+    """Un plátano café oscuro tocando un mango rojo y amarillo forman UNA región con
+    forma rara; ``partir_por_color`` devuelve un trozo que es el plátano entero."""
+    from agrovision.segmentacion import partir_por_color
+    img = np.full((900, 1000, 3), (30, 28, 26), np.uint8)                  # mochila negra
+    platano = np.zeros(img.shape[:2], np.uint8)
+    cv2.ellipse(platano, (420, 300), (230, 55), 80, 0, 360, 255, cv2.FILLED)
+    cv2.line(platano, (405, 120), (412, 470), 0, 12)                       # cara clara: una ranura
+    mango = np.zeros_like(platano)
+    cv2.ellipse(mango, (450, 660), (150, 125), 0, 0, 360, 255, cv2.FILLED)
+    img[platano > 0] = (25, 60, 95)                                         # café oscuro
+    img[mango > 0] = (40, 200, 230)                                         # amarillo
+    img[(mango > 0) & (np.arange(1000)[None, :] > 450)] = (40, 60, 220)     # mitad roja
+    union = cv2.morphologyEx(platano | mango, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
+    cs, _ = cv2.findContours(union, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+    partes = partir_por_color(max(cs, key=cv2.contourArea), lab, area_min=2000)
+    caja_platano = cv2.boundingRect(cv2.findNonZero(platano))
+    assert any(iou(cv2.boundingRect(p), caja_platano) >= 0.8 for p in partes), \
+        [cv2.boundingRect(p) for p in partes]
+    # Una región de un solo color no se parte.
+    cs, _ = cv2.findContours(mango, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    liso = np.full_like(img, (40, 200, 230))
+    assert partir_por_color(cs[0], cv2.cvtColor(liso, cv2.COLOR_BGR2LAB), area_min=2000) == []
+
+
 def test_etiquetar_candidatos_contra_cajas_anotadas():
     from agrovision.reconocimiento import etiquetar
     gt = [((100, 100, 100, 100), "tomate"), ((400, 100, 80, 200), "banano"), ((700, 100, 50, 50), "ignorar")]
     cand = [(105, 102, 95, 98),     # el tomate
             (120, 120, 40, 40),     # un trozo del tomate
             (900, 500, 60, 60),     # algo que no es fruto (mesa)
-            (90, 90, 400, 220),     # dos frutos fundidos: no se usa
-            (705, 105, 40, 40)]     # objeto ambiguo: no se usa
-    assert etiquetar(cand, gt) == ["tomate", "tomate", "no_fruta", None, None]
+            (90, 90, 400, 220),     # dos frutos fundidos en una región: no es UN fruto
+            (705, 105, 40, 40),     # objeto ambiguo: no se usa
+            (150, 100, 200, 100)]   # medio tomate y nada más: dudoso, no se usa
+    assert etiquetar(cand, gt) == ["tomate", "tomate", "no_fruta", "no_fruta", None, None]
 
 
 @pytest.mark.skipif(not (Path(__file__).resolve().parent.parent / "data" / "imagenes" /
@@ -613,3 +680,20 @@ def test_fotos_con_cedula_cuentan_y_miden_sin_contar_la_mesa():
     assert list(a.tabla["fruta"]) == ["tomate"] * 5
     assert a.tabla["diametro_equiv_mm"].between(45, 80).all()
     assert sorted(a.tabla["categoria"]) == ["Maduro"] * 4 + ["Pintón"]
+
+
+@pytest.mark.skipif(not (Path(__file__).resolve().parent.parent / "data" / "imagenes" /
+                         "cedula_juntas_3.jpeg").is_file(), reason="sin las fotos con cédula")
+def test_fotos_reales_con_las_cuatro_frutas_mezcladas():
+    """Regresión con fotos reales de frutas mezcladas (están en el entrenamiento)."""
+    from agrovision import config as cfg, resumen
+    esperado = {"cedula_juntas_3.jpeg": {"manzana": 2, "mango": 1, "banano": 1, "tomate": 1},
+                "cedula_mezcla_7.jpeg": {"mango": 2, "banano": 2},
+                "cedula_mezcla_2.jpeg": {"manzana": 3, "tomate": 3}}
+    for nombre, cuenta in esperado.items():
+        a = resumen.analizar_foto(cfg.DIR_IMAGENES / nombre)
+        assert a.metodo_medida == "cédula", nombre
+        assert a.tabla["fruta"].value_counts().to_dict() == cuenta, nombre
+    # Los plátanos de esas fotos están pasados (cáscara café o negra).
+    a = resumen.analizar_foto(cfg.DIR_IMAGENES / "cedula_mezcla_7.jpeg")
+    assert set(a.tabla.loc[a.tabla["fruta"] == "banano", "categoria"]) == {"Sobremaduro"}

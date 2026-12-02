@@ -24,6 +24,7 @@ Se reporta, con IoU >= 0.5 entre la caja anotada y el objeto aceptado:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -77,7 +78,7 @@ def evaluar_imagen(tarea: tuple) -> list[dict]:
             filas.append({"imagen": nombre, "real": g[1], "pred": "(no detectado)", "iou": 0.0,
                           "madurez_real": g[2], "madurez_pred": np.nan})
     for i, p in enumerate(pred):
-        if i in usados_p or any(iou(p[0], c) >= 0.3 for c in ign):
+        if i in usados_p or any(iou(p[0], c) >= 0.3 or rec._frac_dentro(p[0], c) >= 0.5 for c in ign):
             continue                                     # objeto ambiguo: ni acierto ni error
         filas.append({"imagen": nombre, "real": "(nada)", "pred": p[1], "iou": 0.0,
                       "madurez_real": np.nan, "madurez_pred": p[2]})
@@ -116,6 +117,16 @@ def reportar(d: pd.DataFrame, titulo: str) -> None:
         print(pd.crosstab(mad["real"] + " " + mad["madurez_real"], mad["madurez_pred"]).to_string())
 
 
+def serie(nombre: str) -> str:
+    """Serie de fotos de la misma escena: ``cedula_manzana_roja_3.jpeg`` -> ``cedula_manzana_roja``.
+
+    Las fotos de una serie muestran los MISMOS frutos movidos de lugar; para una prueba
+    exigente se dejan todas juntas del mismo lado (entrenamiento o prueba).
+    """
+    stem = Path(nombre).stem
+    return stem if stem.startswith(("foto_", "wm_")) else re.sub(r"_\d+$", "", stem)
+
+
 def cajas_de(anot: pd.DataFrame, nombre: str) -> list:
     a = anot[anot["imagen"] == nombre]
     return [(f["x"], f["y"], f["w"], f["h"], f["fruta"], f["categoria"]) for _, f in a.iterrows()]
@@ -126,6 +137,10 @@ def main() -> int:
     ap.add_argument("--grupos", type=int, default=5)
     ap.add_argument("--mezclas", action="store_true", help="evaluar con escenas de frutas mezcladas")
     ap.add_argument("--escenas", type=int, default=40, help="escenas mezcladas de prueba por mitad")
+    ap.add_argument("--retener", help="prefijos de fotos (separados por coma) que se dejan FUERA del "
+                                      "entrenamiento y se usan como prueba, p. ej. cedula_mezcla_,cedula_juntas_")
+    ap.add_argument("--por-serie", action="store_true",
+                    help="agrupar las fotos de una misma serie (cedula_manzana_roja_1, _2, ...) en el mismo grupo")
     ap.add_argument("--csv", help="guardar el detalle por fruto en este CSV")
     ap.add_argument("--procesos", type=int, default=8)
     a = ap.parse_args()
@@ -161,10 +176,18 @@ def main() -> int:
         return str(ruta), modelo
 
     tareas = []
-    if not a.mezclas:
+    if a.retener:
+        prefijos = tuple(p.strip() for p in a.retener.split(",") if p.strip())
+        prueba = {f for f in fotos if f.startswith(prefijos)}
+        ruta, _ = entrenar_sin(prueba, 0)
+        tareas += [(n, None, cajas_de(anot, n), ruta) for n in sorted(prueba)]
+        titulo = (f"DETECCIÓN EN {len(prueba)} FOTOS RETENIDAS ({', '.join(prefijos)}), "
+                  f"CON UN MODELO QUE NO LAS VIO (IoU >= 0.5)")
+    elif not a.mezclas:
         obj_real, obj_pred = [], []
         cv = StratifiedGroupKFold(n_splits=a.grupos, shuffle=True, random_state=0)
-        for k, (_, idx) in enumerate(cv.split(fotos, y_foto, groups=fotos)):
+        grupos = [serie(f) for f in fotos] if a.por_serie else fotos
+        for k, (_, idx) in enumerate(cv.split(fotos, y_foto, groups=grupos)):
             prueba = {fotos[i] for i in idx}
             ruta, modelo = entrenar_sin(prueba, k)
             pr = df[df["imagen"].isin(prueba) & (df["variante"] == 0)]

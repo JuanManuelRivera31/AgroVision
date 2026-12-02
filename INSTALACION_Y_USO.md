@@ -139,12 +139,17 @@ Escriba **2**, ENTER, y luego el nombre de una foto. Recomendadas:
 
 | Foto | Escriba este nombre | Resultado esperado |
 |-------|---------------------|--------------------|
+| 🍅🍎🥭🍌 Las 4 frutas juntas, con cédula (foto real) | `cedula_juntas_3.jpeg` | 1 tomate, 2 manzanas (verde y roja), 1 mango y 1 plátano sobremaduro, cada uno con su madurez y medida |
+| 🥭🍌 Mangos y plátanos negros tocándose (foto real) | `cedula_mezcla_7.jpeg` | 2 mangos y 2 plátanos sobremaduros |
+| 🍅🍎 Tomates y manzanas rojas (foto real) | `cedula_mezcla_2.jpeg` | 3 tomates y 3 manzanas |
 | 🍌 Plátanos sobre la mesa, con cédula | `cedula_banano_mesa_2.jpeg` | 5 plátanos (2 maduros, 1 sobremaduro, 2 verdes), **nada de la madera de la mesa**, largos de 15 a 23 cm |
 | 🍅 Tomates en la caja, con cédula | `cedula_tomate_caja_1.jpeg` | 5 tomates (4 maduros, 1 pintón), 5.4 a 6.6 cm |
 | 🍅 Tomates sobre tela, con cédula | `cedula_tomate_tela_1.jpeg` | 5 tomates (4 maduros, 1 pintón) |
-| 🍅🥭🍎 Frutas mezcladas (escena sintética) | `mezcla_009.jpg` | 1 tomate, 1 mango y 2 manzanas, cada uno con su madurez y medida |
+| 🥭 Mangos sobre la mochila (sin cédula: cm aproximados) | `mango_mochila_1.jpeg` | 3 mangos |
 | 🥭 Mangos (sin cédula: cm aproximados) | `mango.jpeg` | 3 mangos (pintón) |
 | 🍎 Manzanas (foto de internet) | `manzanas.jpg` | 18 frutos, casi todos manzana |
+
+Las fotos `cedula_*` y las escenas sintéticas `mezcla_*` solo están en el computador donde se tomaron: llevan la cédula y **no se suben a GitHub**. En una copia descargada de GitHub use las demás (`mango_mochila_1.jpeg`, `mango.jpeg`, `manzanas.jpg`, `foto_2026*.png`) o tome una foto nueva con la cédula.
 
 Se imprime en la terminal:
 
@@ -247,11 +252,11 @@ Y estas dos formas son equivalentes (útiles para una IP puntual sin editar el a
 
 Al guardar, el sistema **analiza solo**: imprime el resumen en la terminal, muestra la ventana con los frutos medidos (ciérrela con cualquier tecla) y escribe el análisis completo con gráficas en `AgroVision.ipynb`. La foto queda en `data/imagenes/foto_*.png`.
 
-**Para que los centímetros salgan bien: ponga la cédula junto a los frutos** (o cualquier tarjeta de 8.56 x 5.40 cm), sobre la misma mesa, **completa y sin taparla**. Celular mirando hacia abajo (no hace falta una altura fija: la cédula da la escala), frutos completos dentro de la foto, buena luz, fondo liso, frutos separados o apenas tocándose. Se pueden **mezclar frutas** en la misma foto. Sin la cédula, los cm son aproximados (supone el celular a 27 cm de la mesa) y el resumen lo advierte.
+**Para que los centímetros salgan bien: ponga la cédula junto a los frutos** (o cualquier tarjeta de 8.56 x 5.40 cm), sobre la misma mesa y plana, de preferencia **completa** (se tolera que un fruto le tape una esquina o que la foto salga algo inclinada). La foto se guarda con los datos de la cédula **tapados** (nombre, número, foto y QR); la medida no cambia. Celular mirando hacia abajo (no hace falta una altura fija: la cédula da la escala), frutos completos dentro de la foto, buena luz, fondo liso, frutos separados o apenas tocándose. Se pueden **mezclar frutas** en la misma foto. Sin la cédula, los cm son aproximados (supone el celular a 27 cm de la mesa) y el resumen lo advierte.
 
 ### 5.5 Seguir entrenando con sus fotos
 
-El reconocimiento mejora con fotos tomadas con la misma cámara y en el mismo lugar. **Lo que más ayuda hoy: fotos de manzanas y de mangos** (las de manzana son de internet) y fotos con frutas mezcladas. Tome 5 a 10 fotos de cada fruta con la cédula y luego:
+El reconocimiento mejora con fotos tomadas con la misma cámara y en el mismo lugar. Ya hay fotos propias de las 4 frutas y de frutas mezcladas; **lo que más ayuda ahora: fotos con frutas DISTINTAS a las ya fotografiadas** (otras manzanas, tomates de otros tamaños, plátanos amarillos y verdes junto a otras frutas) y en otros fondos (mesa, silla, tela). Tome 5 a 10 fotos con la cédula y luego:
 
 ```powershell
 .\.venv\Scripts\python herramientas\entrenar_con_fotos.py --fruta manzana data\imagenes\foto_20261201_*.png

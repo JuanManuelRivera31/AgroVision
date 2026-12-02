@@ -11,9 +11,9 @@ mezcladas).
    mitad se usan las fotos del tapete con los frutos borrados (``fondo_limpio``), donde
    caben frutos grandes (mango, plátano) junto a los demás.
 3. **Pegado.** En los huecos libres del fondo se pegan 2 a 5 frutos de otras fotos, a
-   su TAMAÑO REAL (la cédula del fondo da los mm por píxel: tomate 5.5-7 cm, manzana
-   6.5-8.5 cm, mango 9.5-13 cm de largo, plátano 18-26 cm), girados al azar, con borde
-   suavizado y una sombra leve.
+   tamaño real (la cédula del fondo da los mm por píxel; rangos amplios de ``LARGO_MM``:
+   tomate 5.5-11 cm, manzana 6.5-11.5 cm, mango 10-17 cm de largo, plátano 15-25 cm),
+   girados al azar, con borde suavizado y una sombra leve.
 4. Se guarda la escena en ``data/entrenamiento/mezclas/``, sus cajas (las del fondo y las
    pegadas, cada una con su fruta) en ``data/anotaciones_cajas.csv`` y de qué fotos salió
    en ``mezclas/fuentes.csv`` (la evaluación lo usa para no mezclar entrenamiento y prueba).
@@ -39,10 +39,14 @@ from agrovision import referencia as ref           # noqa: E402
 
 DIR_MEZCLAS = cfg.DIR_ENTRENAMIENTO / "mezclas"
 FRUTAS = ("tomate", "banano", "mango", "manzana")
-# Largo típico (mm) del eje mayor de cada fruta.
-LARGO_MM = {"tomate": (55, 72), "manzana": (65, 85), "mango": (95, 130), "banano": (180, 260)}
-# Se pegan más manzanas y mangos: son las frutas con menos fotos en el escenario real.
-PESO_FRUTA = {"manzana": 0.35, "mango": 0.30, "tomate": 0.20, "banano": 0.15}
+# Largo (mm) del eje mayor de cada fruta TAL COMO SE VE en la foto con la cédula (el
+# contorno de un fruto apoyado está más cerca del lente que la cédula y se ve ~10-20 %
+# más grande). Rangos amplios que se pisan entre frutas (tomates grandes, manzanas
+# pequeñas): así el reconocedor no puede fiarse solo del tamaño. Medido en las fotos
+# propias: tomate 57-115, manzana 68-139, mango 110-220, plátano 141-245.
+LARGO_MM = {"tomate": (55, 110), "manzana": (65, 115), "mango": (100, 170), "banano": (150, 250)}
+# Se pegan algo más manzanas y mangos (las que más se confunden entre sí y con el tomate).
+PESO_FRUTA = {"manzana": 0.30, "mango": 0.30, "tomate": 0.20, "banano": 0.20}
 
 
 def recortar(img: np.ndarray, caja: tuple) -> tuple | None:
@@ -250,7 +254,8 @@ def generar_escena(nombre_fondo: str, limpio: bool, recortes: dict, anot: pd.Dat
 def fondos_disponibles(anot: pd.DataFrame, permitidas: set | None = None) -> tuple:
     fondos = sorted(n for n in anot["imagen"].unique() if n.startswith("cedula_")
                     and (permitidas is None or n in permitidas))
-    return fondos, [n for n in fondos if n.startswith("cedula_banano_mesa")]
+    # Fondos "limpios" (se borran sus frutos): la mesa de los plátanos y el tapete negro liso.
+    return fondos, [n for n in fondos if n.startswith(("cedula_banano_mesa", "cedula_manzana_verde"))]
 
 
 def main() -> int:

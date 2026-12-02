@@ -149,8 +149,37 @@ def _construir(contorno: np.ndarray, esquinas: np.ndarray, rect: float) -> Tarje
     return Tarjeta(q, contorno, Hm, mm_px, largo, ancho, rect)
 
 
+def _apoyo_lados(contorno: np.ndarray, quad: np.ndarray) -> list:
+    """Fracción de cada lado del cuadrilátero que tiene contorno pegado a él (0..1).
+
+    Un lado tapado por un fruto tiene poco apoyo; un borde recto real, casi 1.
+    """
+    pts = contorno.reshape(-1, 2).astype(np.float32)
+    apoyo = []
+    for i in range(4):
+        a, b = quad[i], quad[(i + 1) % 4]
+        largo = float(np.hypot(*(b - a)))
+        if largo < 5:
+            return [0.0] * 4
+        u = (b - a) / largo
+        n = np.array([-u[1], u[0]], np.float32)
+        rel = pts - a
+        t, d = rel @ u / largo, np.abs(rel @ n)
+        cerca = (t >= 0) & (t <= 1) & (d < max(4.0, 0.035 * largo))
+        tramos = np.zeros(20, bool)
+        tramos[np.clip((t[cerca] * 20).astype(int), 0, 19)] = True
+        apoyo.append(float(tramos.mean()))
+    return apoyo
+
+
 def _candidatas(mascara: np.ndarray, area_img: float, tol_aspecto: float, rect_min: float) -> list:
-    """Regiones con forma de tarjeta en una máscara binaria: [(puntaje, contorno, quad, rect)]."""
+    """Regiones con forma de tarjeta en una máscara binaria: [(puntaje, contorno, quad, rect)].
+
+    Acepta también la cédula TAPADA EN PARTE por un fruto (pasa al poner los frutos
+    junto a ella): se toma el rectángulo mínimo de su envolvente y se exige que sus
+    lados estén apoyados en bordes rectos reales (al menos un tramo de cada lado y la
+    mayor parte del perímetro). Las esquinas salen después de las rectas de los lados.
+    """
     salida = []
     alto, ancho = mascara.shape[:2]
     contornos, _ = cv2.findContours(mascara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
@@ -175,24 +204,54 @@ def _candidatas(mascara: np.ndarray, area_img: float, tol_aspecto: float, rect_m
         if area_quad <= 0:
             continue
         rect = area / area_quad
-        lados = [np.linalg.norm(quad[(i + 1) % 4] - quad[i]) for i in range(4)]
-        a1, a2 = (lados[0] + lados[2]) / 2, (lados[1] + lados[3]) / 2
-        aspecto = max(a1, a2) / max(min(a1, a2), 1e-6)
-        if abs(aspecto - ASPECTO_TARJETA) > tol_aspecto or rect < rect_min:
+        aspecto = _aspecto_quad(quad)
+        if abs(aspecto - ASPECTO_TARJETA) <= tol_aspecto and rect >= rect_min and _angulos_rectos(quad):
+            # Puntaje: lo más rectangular y lo más parecido a 1.586; a igualdad, la más grande.
+            puntaje = rect - abs(aspecto - ASPECTO_TARJETA) + 0.05 * np.sqrt(area / area_img)
+            salida.append((puntaje, c, quad, rect))
             continue
-        # Puntaje: lo más rectangular y lo más parecido a 1.586; a igualdad, la más grande.
-        puntaje = rect - abs(aspecto - ASPECTO_TARJETA) + 0.05 * np.sqrt(area / area_img)
-        salida.append((puntaje, c, quad, rect))
+        # ¿Tarjeta tapada en parte? Rectángulo mínimo de la envolvente + lados rectos reales.
+        caja = _ordenar_esquinas(cv2.boxPoints(cv2.minAreaRect(hull)).astype(np.float32))
+        area_caja = cv2.contourArea(caja)
+        if area_caja <= 0:
+            continue
+        rect_t, aspecto_t = area / area_caja, _aspecto_quad(caja)
+        apoyo = _apoyo_lados(c, caja)
+        if (abs(aspecto_t - ASPECTO_TARJETA) <= tol_aspecto and rect_t >= 0.6
+                and min(apoyo) >= 0.25 and sum(apoyo) >= 2.6
+                and cv2.contourArea(hull) / area_caja >= 0.85):
+            puntaje = rect_t - abs(aspecto_t - ASPECTO_TARJETA) - 0.2 + 0.05 * np.sqrt(area / area_img)
+            salida.append((puntaje, c, caja, rect_t))
     return salida
 
 
+def _angulos_rectos(quad: np.ndarray, tol_grados: float = 25.0) -> bool:
+    """Las 4 esquinas cerca de 90° (la inclinación del celular las deforma poco)."""
+    for i in range(4):
+        u, v = quad[i - 1] - quad[i], quad[(i + 1) % 4] - quad[i]
+        cos = float(u @ v) / max(float(np.linalg.norm(u) * np.linalg.norm(v)), 1e-9)
+        if abs(np.degrees(np.arccos(np.clip(cos, -1, 1))) - 90) > tol_grados:
+            return False
+    return True
+
+
+def _aspecto_quad(quad: np.ndarray) -> float:
+    lados = [np.linalg.norm(quad[(i + 1) % 4] - quad[i]) for i in range(4)]
+    a1, a2 = (lados[0] + lados[2]) / 2, (lados[1] + lados[3]) / 2
+    return float(max(a1, a2) / max(min(a1, a2), 1e-6))
+
+
 def detectar_tarjeta(img_bgr: np.ndarray, v_min: int = 135, s_max: int = 95,
-                     tol_aspecto: float = 0.25, rect_min: float = 0.88) -> Tarjeta | None:
+                     tol_aspecto: float = 0.35, rect_min: float = 0.88) -> Tarjeta | None:
     """Busca la cédula (tarjeta ID-1) en la foto. Devuelve None si no la encuentra.
 
     Estrategia 1 (la habitual): región clara y poco saturada con forma de tarjeta.
     Estrategia 2 (respaldo, p. ej. cédula sobre una mesa clara): contornos cerrados
     de los bordes de Canny con forma de tarjeta.
+
+    La proporción admitida (1.586 ± ``tol_aspecto``) deja margen para fotos tomadas
+    algo inclinadas, en las que la tarjeta se ve más alargada; la homografía corrige
+    luego esa inclinación. Las esquinas tienen que quedar cerca de 90°.
     """
     alto, ancho = img_bgr.shape[:2]
     area_img = float(alto * ancho)
@@ -200,26 +259,26 @@ def detectar_tarjeta(img_bgr: np.ndarray, v_min: int = 135, s_max: int = 95,
     k = max(5, int(0.012 * max(alto, ancho)) | 1)
     nucleo = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
 
+    def mejor(mascara: np.ndarray) -> Tarjeta | None:
+        rellena = np.zeros_like(mascara)               # tapa el texto y el QR de la tarjeta
+        cs, _ = cv2.findContours(mascara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        cv2.drawContours(rellena, cs, -1, 255, cv2.FILLED)
+        cands = _candidatas(rellena, area_img, tol_aspecto, rect_min)
+        for _, c, quad, rect in sorted(cands, key=lambda t: -t[0]):
+            esquinas = _refinar_esquinas(c, quad)
+            if _angulos_rectos(esquinas) and abs(_aspecto_quad(esquinas) - ASPECTO_TARJETA) <= tol_aspecto:
+                return _construir(c, esquinas, rect)
+        return None
+
     clara = cv2.inRange(hsv, (0, 0, v_min), (179, s_max, 255))
     clara = cv2.morphologyEx(clara, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     clara = cv2.morphologyEx(clara, cv2.MORPH_CLOSE, nucleo)
-    rellena = np.zeros_like(clara)                     # tapa el texto y el QR de la tarjeta
-    cs, _ = cv2.findContours(clara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    cv2.drawContours(rellena, cs, -1, 255, cv2.FILLED)
-    cands = _candidatas(rellena, area_img, tol_aspecto, rect_min)
-
-    if not cands:
+    tarjeta = mejor(clara)
+    if tarjeta is None:
         gris = cv2.GaussianBlur(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY), (5, 5), 0)
         bordes = cv2.dilate(cv2.Canny(gris, 40, 120), np.ones((3, 3), np.uint8))
-        bordes = cv2.morphologyEx(bordes, cv2.MORPH_CLOSE, nucleo)
-        rellena = np.zeros_like(bordes)
-        cs, _ = cv2.findContours(bordes, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-        cv2.drawContours(rellena, cs, -1, 255, cv2.FILLED)
-        cands = _candidatas(rellena, area_img, tol_aspecto, rect_min)
-    if not cands:
-        return None
-    _, c, quad, rect = max(cands, key=lambda t: t[0])
-    return _construir(c, _refinar_esquinas(c, quad), rect)
+        tarjeta = mejor(cv2.morphologyEx(bordes, cv2.MORPH_CLOSE, nucleo))
+    return tarjeta
 
 
 def ocultar_datos_tarjeta(img_bgr: np.ndarray, tarjeta: Tarjeta | None = None,
@@ -246,6 +305,27 @@ def ocultar_datos_tarjeta(img_bgr: np.ndarray, tarjeta: Tarjeta | None = None,
                                            np.linalg.inv(t.homografia)).reshape(-1, 2)
     tapar = np.zeros((alto, ancho), np.uint8)
     cv2.fillConvexPoly(tapar, np.round(interior_px).astype(np.int32), 255)
+    # Un fruto apoyado ENCIMA de la tarjeta no se pinta: es una mancha de color GRANDE
+    # que está sobre todo fuera de la tarjeta y entra en ella con el mismo color. Los
+    # reflejos y el texto de la cédula no cumplen eso y se tapan siempre.
+    hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
+    color = ((hsv[..., 1] > 70) & (hsv[..., 2] > 40)).astype(np.uint8)
+    color = cv2.morphologyEx(color, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    fuera = cv2.dilate(t.mascara((alto, ancho), 0), np.ones((9, 9), np.uint8)) == 0
+    area_tarjeta = float(cv2.contourArea(t.esquinas.astype(np.float32)))
+    n, etiquetas = cv2.connectedComponents(color)
+    tono = hsv[..., 0].astype(np.int16)
+    for k in np.unique(etiquetas[(tapar > 0) & (color > 0)]):
+        if k == 0:
+            continue
+        comp = etiquetas == k
+        dentro_k, fuera_k = comp & (tapar > 0), comp & fuera
+        if fuera_k.sum() < max(dentro_k.sum(), 0.1 * area_tarjeta):
+            continue
+        # Solo los píxeles de dentro con el mismo tono que la parte de afuera.
+        t_fuera = np.median(tono[fuera_k])
+        dif = np.abs(tono - t_fuera)
+        tapar[dentro_k & (np.minimum(dif, 180 - dif) <= 12)] = 0
     # Color de relleno: los píxeles más claros de la tarjeta (el fondo, sin letras),
     # con un plano por canal para conservar el degradado de la luz.
     gris = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
