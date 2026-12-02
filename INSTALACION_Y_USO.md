@@ -1,8 +1,8 @@
 # AgroVisión — Guía de instalación y de prueba
 
-Sistema en **Python + OpenCV clásico** que, a partir de una foto, **reconoce la fruta sola**, **cuenta** los frutos, clasifica su **madurez** y estima su **tamaño**.
+Sistema en **Python + OpenCV clásico** que, a partir de una foto, **reconoce cada fruto por separado** (aunque haya varias frutas mezcladas), **cuenta** los frutos, clasifica su **madurez** y mide su **tamaño en centímetros usando la cédula** como referencia. Los objetos que no son fruto (mesa, silla, caja, tela) se descartan.
 
-**Frutas con las que trabaja:** 🍅 **tomate** · 🍌 **banano** · 🥭 **mango** · 🍎 **manzana**
+**Frutas con las que trabaja:** 🍅 **tomate** · 🍌 **banano / plátano** · 🥭 **mango** · 🍎 **manzana**
 (cada una tiene su perfil en `perfiles/<fruta>.json`).
 
 **Contenido de esta guía**
@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 28 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 35 pruebas | ~1 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -135,43 +135,44 @@ Esto es lo mínimo para evaluar el trabajo. Haga **doble clic en `EJECUTAR.bat`*
 
 ### Opción 2 — Analizar una foto (la más directa)
 
-Escriba **2**, ENTER, y luego el nombre de una foto de `data/imagenes/`. Recomendadas, una por fruta:
+Escriba **2**, ENTER, y luego el nombre de una foto. Recomendadas:
 
-| Fruta | Escriba este nombre | Resultado esperado |
+| Foto | Escriba este nombre | Resultado esperado |
 |-------|---------------------|--------------------|
-| 🍅 Tomate | `foto_20261111_225829_tomate.png` | Tomate 100 %, 5 frutos (1 pintón, 4 maduros) |
-| 🍌 Banano | `bananos.jpeg` | Banano 100 %, 4 frutos (1 maduro, 3 sobremaduros) |
-| 🥭 Mango | `mango.jpeg` | Mango 100 %, 3 frutos (pintón) |
-| 🥭 Mango (otra foto) | `mangos.jpg` | Mango (≈ 57 %), 5 frutos |
-| 🍎 Manzana | `manzanas.jpg` | Manzana 100 %, 18 frutos (pintón / madura) |
+| 🍌 Plátanos sobre la mesa, con cédula | `cedula_banano_mesa_2.jpeg` | 5 plátanos (2 maduros, 1 sobremaduro, 2 verdes), **nada de la madera de la mesa**, largos de 15 a 23 cm |
+| 🍅 Tomates en la caja, con cédula | `cedula_tomate_caja_1.jpeg` | 5 tomates (4 maduros, 1 pintón), 5.4 a 6.6 cm |
+| 🍅 Tomates sobre tela, con cédula | `cedula_tomate_tela_1.jpeg` | 5 tomates (4 maduros, 1 pintón) |
+| 🍅🥭🍎 Frutas mezcladas (escena sintética) | `mezcla_009.jpg` | 1 tomate, 1 mango y 2 manzanas, cada uno con su madurez y medida |
+| 🥭 Mangos (sin cédula: cm aproximados) | `mango.jpeg` | 3 mangos (pintón) |
+| 🍎 Manzanas (foto de internet) | `manzanas.jpg` | 18 frutos, casi todos manzana |
 
 Se imprime en la terminal:
 
 ```
-Fruta           : TOMATE (reconocida sola)       <- no hay que elegir la fruta
+Frutas          : 5 BANANO  (reconocidas solas)          <- no hay que elegir la fruta
 Frutos contados : 5
-Madurez         : Verde 0   Pintón 1   Maduro 4
-Diámetro medio  : 6.7 cm
- #  Madurez   Largo x ancho (cm)  Diám. (cm)  Tamaño   <- una fila por fruto
+Medida          : con la cédula de referencia (8.56 x 5.40 cm); celular a ~34 cm de la mesa
+  BANANO   : Verde 2   Pintón 0   Maduro 2   Sobremaduro 1   | largo medio 19.1 cm
+ #  Fruta    Madurez      Largo x grosor (cm)  Diám. (cm) Tamaño   Seguridad   <- una fila por fruto
 ```
 
-y se abre una ventana con los frutos separados y medidos (ciérrela con cualquier tecla). La imagen también queda guardada en `resultados/detecciones/`.
+y se abre una ventana con cada fruto (número, fruta, madurez y medida) y la cédula marcada (ciérrela con cualquier tecla). La imagen también queda guardada en `resultados/detecciones/`. Si en la foto no está la cédula, el resumen avisa que la medida es **aproximada**.
 
 Lo mismo, directo por terminal (sin el menú):
 
 ```powershell
-.\.venv\Scripts\python herramientas\analizar_foto.py manzanas.jpg
+.\.venv\Scripts\python herramientas\analizar_foto.py cedula_banano_mesa_2.jpeg
 ```
 
 ### Opción 1 — El notebook completo
 
-Escriba **1**, ENTER. Se abre el navegador con `AgroVision.ipynb` (sin usar cámara). Dentro del notebook: menú **Cell → Run All** (o *Kernel → Restart & Run All*). Tarda ~25 s y muestra el análisis completo con gráficas: segmentación, detección, madurez, tamaño, evaluación y tiempos. Analiza la última foto guardada en `data/imagenes/`.
+Escriba **1**, ENTER. Se abre el navegador con `AgroVision.ipynb` (sin usar cámara). Dentro del notebook: menú **Cell → Run All** (o *Kernel → Restart & Run All*). Tarda ~25 s y muestra el análisis completo con gráficas: frutos reconocidos y candidatos descartados (sección 1.2), segmentación, madurez, medida con la cédula, evaluación y tiempos. Analiza la última foto guardada en `data/imagenes/`.
 
-Para analizar otra foto en el notebook, cambie en la primera celda de código `NOMBRE_IMAGEN = None` por, por ejemplo, `NOMBRE_IMAGEN = "manzanas.jpg"`.
+Para analizar otra foto en el notebook, cambie en la primera celda de código `NOMBRE_IMAGEN = None` por, por ejemplo, `NOMBRE_IMAGEN = "cedula_banano_mesa_2.jpeg"`.
 
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 28 pruebas (`tests/`). Deben pasar todas.
+Corre las 35 pruebas (`tests/`). Deben pasar todas.
 
 ---
 
@@ -246,9 +247,20 @@ Y estas dos formas son equivalentes (útiles para una IP puntual sin editar el a
 
 Al guardar, el sistema **analiza solo**: imprime el resumen en la terminal, muestra la ventana con los frutos medidos (ciérrela con cualquier tecla) y escribe el análisis completo con gráficas en `AgroVision.ipynb`. La foto queda en `data/imagenes/foto_*.png`.
 
-**Para que los centímetros salgan bien:** celular **mirando hacia abajo, a unos 27 cm de la mesa**, fondo oscuro y liso, buena luz, frutos separados o apenas tocándose. Si cambia la altura, los cm dejan de ser exactos (Pequeño/Mediano/Grande siguen valiendo porque son relativos entre los frutos de la foto).
+**Para que los centímetros salgan bien: ponga la cédula junto a los frutos** (o cualquier tarjeta de 8.56 x 5.40 cm), sobre la misma mesa, **completa y sin taparla**. Celular mirando hacia abajo (no hace falta una altura fija: la cédula da la escala), frutos completos dentro de la foto, buena luz, fondo liso, frutos separados o apenas tocándose. Se pueden **mezclar frutas** en la misma foto. Sin la cédula, los cm son aproximados (supone el celular a 27 cm de la mesa) y el resumen lo advierte.
 
-### 5.5 Alternativa sin IP: DroidCam Client (USB o Wi-Fi)
+### 5.5 Seguir entrenando con sus fotos
+
+El reconocimiento mejora con fotos tomadas con la misma cámara y en el mismo lugar. **Lo que más ayuda hoy: fotos de manzanas y de mangos** (las de manzana son de internet) y fotos con frutas mezcladas. Tome 5 a 10 fotos de cada fruta con la cédula y luego:
+
+```powershell
+.\.venv\Scripts\python herramientas\entrenar_con_fotos.py --fruta manzana data\imagenes\foto_20261201_*.png
+.\.venv\Scripts\python herramientas\entrenar_con_fotos.py --fruta mezcla data\imagenes\foto_mezcla.png
+```
+
+Para cada foto se ve una ventana con las cajas propuestas y en la terminal se responde: ENTER = todas bien; `1 3 4` = solo esas son fruta; `2=mango 5=x` = corregir la fruta de una caja (x = no es fruta); `s` = saltar la foto. Al final reentrena solo (1-2 min).
+
+### 5.6 Alternativa sin IP: DroidCam Client (USB o Wi-Fi)
 
 1. Instale *DroidCam Client* en el PC (<https://www.dev47apps.com/>) y pulse **Start**.
 2. Use el índice de cámara en vez de la IP:
@@ -301,11 +313,13 @@ Al guardar, el sistema **analiza solo**: imprime el resumen en la terminal, mues
 | `AgroVision_resultados.html` | El mismo notebook ya ejecutado, para verlo sin instalar |
 | `INSTALACION_Y_USO.md` | Esta guía |
 | `requirements.txt` | Librerías con versiones exactas |
-| `agrovision/` | Código del sistema (segmentación, madurez, reconocimiento de fruta, tamaño, estéreo) |
+| `agrovision/` | Código del sistema (segmentación, reconocimiento por objeto, cédula y medidas, madurez, estéreo) |
 | `perfiles/` | Un `.json` por fruta: tomate, banano, mango, manzana |
-| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `probar_camara.py` |
-| `data/imagenes/` | Fotos de prueba y de referencia |
-| `modelos/` | Modelo entrenado del reconocedor de fruta |
+| `herramientas/` | `tomar_foto.py` (cámara), `analizar_foto.py` (foto guardada), `entrenar_con_fotos.py` (seguir entrenando), `evaluar_reconocedor.py` (medir), `probar_camara.py` |
+| `data/imagenes/` | Fotos de prueba y de referencia (`cedula_*`: fotos propias con la cédula) |
+| `data/entrenamiento/` | Fotos solo para entrenar: Wikimedia Commons (créditos en `creditos.csv`) y escenas mezcladas sintéticas (`mezclas/`) |
+| `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
+| `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 28 pruebas automáticas |
+| `tests/` | 35 pruebas automáticas |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |

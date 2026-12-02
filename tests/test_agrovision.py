@@ -517,3 +517,99 @@ def test_cuenta_5_tomates_en_la_charola_y_4_bananos_pegados():
             continue
         img, _ = redimensionar(cargar_imagen(ruta), 1280, ampliar=True)
         assert segmentar(img, cargar_perfil(fruta).segmentacion).conteo == esperado, nombre
+
+
+# ---------------------------------------------------------------------------
+# Cédula de referencia, frutas mezcladas y rechazo de muebles
+# ---------------------------------------------------------------------------
+def _escena_con_tarjeta(px_mm=3.0, angulo=8.0, fondo=(35, 35, 35)):
+    """Tapete oscuro con una tarjeta ID-1 girada y un disco naranja de 60 mm de diámetro."""
+    img = np.full((900, 1200, 3), fondo, np.uint8)
+    w, h = 85.60 * px_mm, 53.98 * px_mm
+    caja = cv2.boxPoints(((330, 300), (w, h), angulo)).astype(np.int32)
+    cv2.fillConvexPoly(img, caja, (225, 230, 235))
+    for k in range(4):                                   # "texto" oscuro dentro de la tarjeta
+        cv2.line(img, (270, 280 + 12 * k), (390, 285 + 12 * k), (60, 60, 60), 3)
+    cv2.circle(img, (800, 520), int(30 * px_mm), (0, 120, 240), cv2.FILLED)
+    return img
+
+
+def test_detecta_la_cedula_y_su_escala():
+    from agrovision import referencia as ref
+    for angulo in (0.0, 8.0, 85.0):
+        t = ref.detectar_tarjeta(_escena_con_tarjeta(3.0, angulo))
+        assert t is not None, angulo
+        assert t.mm_por_px == pytest.approx(1 / 3.0, rel=0.02)
+        assert t.aspecto == pytest.approx(85.60 / 53.98, rel=0.03)
+    # Sin tarjeta no se inventa una (un rectángulo pegado al borde tampoco cuenta).
+    img = np.full((900, 1200, 3), 35, np.uint8)
+    cv2.rectangle(img, (0, 0), (256, 161), (230, 230, 230), -1)
+    assert ref.detectar_tarjeta(img) is None
+
+
+def test_mide_un_disco_con_la_cedula():
+    from agrovision import referencia as ref
+    img = _escena_con_tarjeta(3.0, 8.0)
+    t = ref.detectar_tarjeta(img)
+    res = segmentar(img, cargar_perfil("tomate").segmentacion, t.mascara(img.shape))
+    assert res.conteo == 1                                # la tarjeta no se cuenta como fruto
+    m = ref.medir_con_tarjeta(res.detecciones, t, f_px=None)   # sin corrección de altura
+    assert m["diametro_equiv_mm"].iloc[0] == pytest.approx(60, rel=0.03)
+    # Con la corrección por la altura del fruto el diámetro baja (el contorno está más cerca del lente).
+    m2 = ref.medir_con_tarjeta(res.detecciones, t, f_px=1000.0)
+    assert m2["diametro_equiv_mm"].iloc[0] < m["diametro_equiv_mm"].iloc[0]
+
+
+def test_largo_de_un_fruto_curvo_sigue_el_eje():
+    from agrovision.referencia import largo_por_eje
+    # Arco de 90° de radio 100 mm y 20 mm de grosor: largo por el eje = pi/2 * 100 = 157 mm.
+    lienzo = np.zeros((400, 400), np.uint8)
+    cv2.ellipse(lienzo, (50, 50), (100, 100), 0, 0, 90, 255, 20)
+    cs, _ = cv2.findContours(lienzo, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    largo = largo_por_eje(cs[0].reshape(-1, 2).astype(float))
+    assert largo == pytest.approx(np.pi / 2 * 100 + 20, rel=0.08)   # + los extremos redondeados
+    assert largo > 141                                               # más que la cuerda (141 mm)
+
+
+def test_fraccion_en_marco():
+    from agrovision.segmentacion import fraccion_en_marco
+    dentro = np.array([[[100, 100]], [[200, 100]], [[200, 200]], [[100, 200]]], np.int32)
+    franja = np.array([[[0, 380]], [[399, 380]], [[399, 399]], [[0, 399]]], np.int32)   # toca 3 lados
+    assert fraccion_en_marco(dentro, (400, 400)) == 0.0
+    assert fraccion_en_marco(franja, (400, 400)) > 0.5
+
+
+def test_detector_generico_encuentra_frutos_sobre_fondo_de_color():
+    from agrovision.segmentacion import segmentar_fondo
+    img = np.full((800, 1200, 3), (120, 40, 180), np.uint8)          # tela rosada
+    cv2.ellipse(img, (350, 400), (130, 90), 30, 0, 360, (40, 200, 230), cv2.FILLED)   # "mango" amarillo
+    cv2.circle(img, (800, 400), 100, (40, 160, 60), cv2.FILLED)                       # "manzana" verde
+    res = segmentar_fondo(img)
+    assert res.conteo == 2
+
+
+def test_etiquetar_candidatos_contra_cajas_anotadas():
+    from agrovision.reconocimiento import etiquetar
+    gt = [((100, 100, 100, 100), "tomate"), ((400, 100, 80, 200), "banano"), ((700, 100, 50, 50), "ignorar")]
+    cand = [(105, 102, 95, 98),     # el tomate
+            (120, 120, 40, 40),     # un trozo del tomate
+            (900, 500, 60, 60),     # algo que no es fruto (mesa)
+            (90, 90, 400, 220),     # dos frutos fundidos: no se usa
+            (705, 105, 40, 40)]     # objeto ambiguo: no se usa
+    assert etiquetar(cand, gt) == ["tomate", "tomate", "no_fruta", None, None]
+
+
+@pytest.mark.skipif(not (Path(__file__).resolve().parent.parent / "data" / "imagenes" /
+                         "cedula_banano_mesa_2.jpeg").is_file(), reason="sin las fotos con cédula")
+def test_fotos_con_cedula_cuentan_y_miden_sin_contar_la_mesa():
+    """Regresión con fotos propias (están en el entrenamiento: no es una validación)."""
+    from agrovision import config as cfg, resumen
+    a = resumen.analizar_foto(cfg.DIR_IMAGENES / "cedula_banano_mesa_2.jpeg")
+    assert a.metodo_medida == "cédula"
+    assert list(a.tabla["fruta"]) == ["banano"] * 5       # 5 plátanos, nada de la madera de la mesa
+    assert a.tabla["largo_mm"].between(120, 320).all()    # plátanos de 12 a 32 cm (por la curva)
+    assert a.tabla["grosor_mm"].between(30, 60).all()     # y de 3 a 6 cm de grueso
+    a = resumen.analizar_foto(cfg.DIR_IMAGENES / "cedula_tomate_caja_1.jpeg")
+    assert list(a.tabla["fruta"]) == ["tomate"] * 5
+    assert a.tabla["diametro_equiv_mm"].between(45, 80).all()
+    assert sorted(a.tabla["categoria"]) == ["Maduro"] * 4 + ["Pintón"]

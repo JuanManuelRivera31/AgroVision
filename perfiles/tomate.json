@@ -1,6 +1,6 @@
 {
   "nombre": "tomate",
-  "descripcion": "Tomate redondo. Madurez por proporción de rojo frente a verde.",
+  "descripcion": "Tomate redondo. Madurez por color: Verde (verde), Pintón (con zonas amarillas o verdes) y Maduro (rojo o naranja casi parejo). El amarillo (tono 18-34) separa al pintón del tomate maduro naranja; ajustado con las fotos de la charola y cedula_tomate_*.",
   "segmentacion": {
     "colores": {
       "rojo": [[[0, 130, 110], [10, 255, 255]], [[165, 130, 110], [179, 255, 255]]],
@@ -30,17 +30,18 @@
   "madurez": {
     "colores": {
       "rojo": [[[0, 0, 0], [10, 255, 255]], [[165, 0, 0], [179, 255, 255]]],
-      "naranja": [[[11, 0, 0], [24, 255, 255]]],
-      "verde": [[[25, 0, 0], [85, 255, 255]]]
+      "naranja": [[[11, 0, 0], [17, 255, 255]]],
+      "amarillo": [[[18, 0, 0], [34, 255, 255]]],
+      "verde": [[[35, 0, 0], [85, 255, 255]]]
     },
     "s_min_valido": 40,
     "v_min_valido": 40,
     "etapas": [
-      {"nombre": "Verde", "color_bgr": [60, 200, 60], "minimos": {"verde": 0.6}, "maximos": {"rojo": 0.1}},
+      {"nombre": "Verde", "color_bgr": [60, 200, 60], "minimos": {"verde": 0.5}, "maximos": {"rojo": 0.1}},
       {"nombre": "Pintón", "color_bgr": [0, 165, 255]},
-      {"nombre": "Maduro", "color_bgr": [40, 40, 230], "minimos": {"rojo": 0.25}, "maximos": {"verde": 0.15}}
+      {"nombre": "Maduro", "color_bgr": [40, 40, 230], "maximos": {"amarillo": 0.22, "verde": 0.1}}
     ],
     "por_defecto": "Pintón",
-    "ejes_grafico": ["verde", "rojo"]
+    "ejes_grafico": ["amarillo", "rojo"]
   }
 }

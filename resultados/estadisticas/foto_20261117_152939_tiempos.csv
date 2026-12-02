@@ -1,0 +1,9 @@
+﻿etapa,tiempo_ms
+1. carga,11.040600000342238
+1. reconocer fruta,5953.5209000005125
+1. redimensionado,0.2768000013020355
+2. preprocesamiento,9.307299998909002
+3. segmentación + watershed + validación,608.5684999998193
+4. características,58.32409999857191
+4. clasificación por reglas,0.4316000013204757
+TOTAL,6641.4698000007775

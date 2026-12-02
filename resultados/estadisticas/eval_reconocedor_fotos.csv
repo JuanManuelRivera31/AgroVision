@@ -1,0 +1,380 @@
+﻿imagen,real,pred,iou,madurez_real,madurez_pred
+cedula_banano_mesa_2.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_2.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_2.jpeg,banano,banano,1.0,Sobremaduro,Sobremaduro
+cedula_banano_mesa_2.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_2.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_5.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_5.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_5.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_5.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_5.jpeg,banano,banano,1.0,Sobremaduro,Sobremaduro
+cedula_tomate_caja_4.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_4.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_4.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_caja_4.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_4.jpeg,tomate,tomate,1.0,Maduro,Maduro
+foto_20261111_225957_mango.png,mango,mango,0.9721026982051587,Fruto,Maduro
+foto_20261111_225957_mango.png,mango,mango,0.9699952763344355,Fruto,Maduro
+foto_20261111_225957_mango.png,mango,mango,0.8868220668220668,Fruto,Pintón
+foto_20261111_232901.png,tomate,tomate,1.0,,Maduro
+foto_20261111_232901.png,tomate,tomate,1.0,,Maduro
+foto_20261111_232901.png,tomate,tomate,1.0,,Maduro
+foto_20261111_232901.png,tomate,tomate,1.0,,Maduro
+foto_20261111_232901.png,tomate,(no detectado),0.0,,
+foto_20261111_235045.png,tomate,tomate,1.0,,Maduro
+foto_20261111_235045.png,tomate,tomate,1.0,,Maduro
+foto_20261111_235045.png,tomate,tomate,1.0,,Maduro
+foto_20261111_235045.png,tomate,tomate,1.0,,Maduro
+foto_20261111_235045.png,tomate,tomate,0.9393761863473391,,Pintón
+foto_20261112_091426.png,tomate,tomate,1.0,,Maduro
+foto_20261112_091426.png,tomate,tomate,1.0,,Pintón
+foto_20261112_091426.png,tomate,tomate,1.0,,Maduro
+foto_20261112_091426.png,tomate,tomate,1.0,,Maduro
+foto_20261112_091426.png,tomate,tomate,1.0,,Maduro
+wm_mango_126.jpg,mango,mango,1.0,,Pintón
+wm_mango_126.jpg,(nada),manzana,0.0,,Pintón
+wm_mango_156.jpg,mango,mango,1.0,,Pintón
+wm_mango_156.jpg,mango,(no detectado),0.0,,
+wm_mango_159.jpg,mango,mango,1.0,,Pintón
+wm_mango_159.jpg,mango,mango,1.0,,Verde
+wm_mango_159.jpg,mango,mango,1.0,,Verde
+wm_mango_159.jpg,mango,mango,1.0,,Pintón
+wm_mango_165.jpg,mango,mango,1.0,,Pintón
+wm_mango_165.jpg,mango,mango,1.0,,Pintón
+wm_mango_165.jpg,mango,mango,1.0,,Maduro
+wm_mango_165.jpg,mango,mango,1.0,,Pintón
+wm_mango_165.jpg,mango,mango,1.0,,Pintón
+wm_mango_165.jpg,mango,mango,0.5285103484808354,,Maduro
+wm_mango_165.jpg,mango,(no detectado),0.0,,
+wm_mango_165.jpg,(nada),mango,0.0,,Maduro
+wm_mango_165.jpg,(nada),mango,0.0,,Maduro
+wm_mango_182.jpg,mango,(no detectado),0.0,,
+wm_mango_182.jpg,(nada),manzana,0.0,,Madura
+wm_mango_232.jpg,mango,(no detectado),0.0,,
+wm_manzana_020.jpg,manzana,manzana,1.0,,Pintón
+wm_manzana_020.jpg,manzana,manzana,1.0,,Pintón
+wm_manzana_020.jpg,manzana,tomate,0.9103228033833938,,Pintón
+wm_manzana_020.jpg,manzana,manzana,0.5748303369448744,,Pintón
+wm_manzana_020.jpg,manzana,(no detectado),0.0,,
+wm_manzana_020.jpg,(nada),manzana,0.0,,Pintón
+wm_manzana_020.jpg,(nada),banano,0.0,,Sobremaduro
+wm_manzana_020.jpg,(nada),manzana,0.0,,Pintón
+wm_manzana_056.jpg,manzana,(no detectado),0.0,,
+wm_manzana_056.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_056.jpg,(nada),tomate,0.0,,Maduro
+cedula_banano_mesa_1.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_1.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_1.jpeg,banano,banano,1.0,Maduro,Sobremaduro
+cedula_banano_mesa_1.jpeg,banano,banano,1.0,Sobremaduro,Sobremaduro
+cedula_banano_mesa_1.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_tomate_tela_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_tela_1.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_tela_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_tela_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_tela_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+foto_20261110_163545.png,tomate,tomate,1.0,,Maduro
+foto_20261110_163545.png,tomate,tomate,0.7735554919908467,,Maduro
+foto_20261110_163545.png,tomate,(no detectado),0.0,,
+foto_20261110_163545.png,(nada),mango,0.0,,Maduro
+foto_20261111_225829_tomate.png,tomate,tomate,1.0,,Maduro
+foto_20261111_225829_tomate.png,tomate,tomate,1.0,,Pintón
+foto_20261111_225829_tomate.png,tomate,tomate,1.0,,Maduro
+foto_20261111_225829_tomate.png,tomate,tomate,1.0,,Maduro
+foto_20261111_225829_tomate.png,tomate,tomate,1.0,,Maduro
+foto_20261111_230955.png,mango,mango,1.0,,Pintón
+foto_20261111_230955.png,mango,mango,1.0,,Maduro
+foto_20261111_230955.png,mango,mango,1.0,,Maduro
+foto_20261112_084124.png,tomate,tomate,1.0,,Maduro
+foto_20261112_084124.png,tomate,tomate,1.0,,Maduro
+foto_20261112_084124.png,tomate,tomate,1.0,,Maduro
+foto_20261112_084124.png,tomate,tomate,1.0,,Maduro
+foto_20261112_084124.png,tomate,(no detectado),0.0,,
+foto_20261117_153429.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153429.png,tomate,tomate,1.0,,Pintón
+foto_20261117_153429.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153429.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153429.png,tomate,tomate,1.0,,Maduro
+wm_mango_114.jpg,mango,(no detectado),0.0,,
+wm_mango_114.jpg,(nada),manzana,0.0,,Verde
+wm_mango_150.jpg,mango,mango,1.0,,Verde
+wm_mango_150.jpg,mango,mango,1.0,,Verde
+wm_mango_154.jpg,mango,(no detectado),0.0,,
+wm_mango_154.jpg,mango,(no detectado),0.0,,
+wm_mango_154.jpg,mango,(no detectado),0.0,,
+wm_mango_154.jpg,mango,(no detectado),0.0,,
+wm_mango_154.jpg,mango,(no detectado),0.0,,
+wm_mango_154.jpg,mango,(no detectado),0.0,,
+wm_mango_154.jpg,(nada),mango,0.0,,Pintón
+wm_mango_154.jpg,(nada),mango,0.0,,Pintón
+wm_mango_154.jpg,(nada),manzana,0.0,,Madura
+wm_mango_167.jpg,mango,mango,1.0,,Maduro
+wm_mango_167.jpg,mango,mango,1.0,,Pintón
+wm_mango_168.jpg,mango,mango,1.0,,Pintón
+wm_mango_184.jpg,mango,mango,1.0,,Maduro
+wm_mango_184.jpg,mango,mango,1.0,,Maduro
+wm_mango_184.jpg,mango,mango,1.0,,Maduro
+wm_mango_184.jpg,mango,mango,1.0,,Maduro
+wm_manzana_097.jpg,manzana,mango,1.0,,Verde
+wm_manzana_097.jpg,manzana,(no detectado),0.0,,
+wm_manzana_097.jpg,(nada),manzana,0.0,,Pintón
+wm_manzana_097.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_097.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_098.jpg,manzana,mango,0.9535125984764633,,Verde
+wm_manzana_098.jpg,manzana,(no detectado),0.0,,
+wm_manzana_098.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_098.jpg,(nada),manzana,0.0,,Pintón
+wm_manzana_098.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_098.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_210.jpg,manzana,manzana,1.0,,Madura
+wm_manzana_210.jpg,manzana,(no detectado),0.0,,
+wm_manzana_210.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_210.jpg,(nada),mango,0.0,,Maduro
+wm_manzana_210.jpg,(nada),tomate,0.0,,Maduro
+cedula_banano_mesa_3.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_3.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_3.jpeg,banano,banano,1.0,Sobremaduro,Sobremaduro
+cedula_banano_mesa_3.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_3.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_tomate_caja_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_1.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_caja_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_1.jpeg,tomate,tomate,1.0,Maduro,Maduro
+foto_20261108_140128.png,tomate,tomate,1.0,,Maduro
+foto_20261108_140128.png,tomate,tomate,1.0,,Pintón
+foto_20261108_140128.png,tomate,tomate,1.0,,Maduro
+foto_20261108_140128.png,tomate,tomate,1.0,,Maduro
+foto_20261108_140128.png,tomate,tomate,0.6114005516395955,,Maduro
+foto_20261108_145640.png,tomate,tomate,1.0,,Maduro
+foto_20261108_145640.png,tomate,tomate,1.0,,Maduro
+foto_20261108_145640.png,tomate,tomate,1.0,,Pintón
+foto_20261108_145640.png,tomate,tomate,1.0,,Maduro
+foto_20261108_145640.png,tomate,tomate,1.0,,Maduro
+foto_20261110_163521.png,tomate,tomate,1.0,,Maduro
+foto_20261110_163521.png,tomate,tomate,1.0,,Maduro
+foto_20261110_163521.png,tomate,(no detectado),0.0,,
+foto_20261110_163521.png,(nada),tomate,0.0,,Pintón
+foto_20261117_152939.png,tomate,tomate,1.0,,Maduro
+foto_20261117_152939.png,tomate,tomate,1.0,,Pintón
+foto_20261117_152939.png,tomate,tomate,1.0,,Maduro
+foto_20261117_152939.png,tomate,(no detectado),0.0,,
+foto_20261117_152939.png,tomate,(no detectado),0.0,,
+foto_20261117_152939.png,(nada),mango,0.0,,Maduro
+foto_20261117_152939.png,(nada),tomate,0.0,,Maduro
+foto_20261117_152939.png,(nada),banano,0.0,,Sobremaduro
+wm_mango_132.jpg,mango,(no detectado),0.0,,
+wm_mango_132.jpg,(nada),manzana,0.0,,Madura
+wm_mango_132.jpg,(nada),manzana,0.0,,Pintón
+wm_mango_132.jpg,(nada),manzana,0.0,,Pintón
+wm_mango_148.jpg,mango,mango,1.0,,Verde
+wm_mango_148.jpg,mango,mango,1.0,,Verde
+wm_mango_148.jpg,mango,mango,1.0,,Verde
+wm_mango_148.jpg,mango,mango,1.0,,Verde
+wm_mango_148.jpg,mango,mango,1.0,,Verde
+wm_mango_158.jpg,mango,mango,1.0,,Pintón
+wm_mango_158.jpg,mango,mango,1.0,,Verde
+wm_mango_158.jpg,mango,mango,1.0,,Pintón
+wm_mango_158.jpg,mango,mango,1.0,,Verde
+wm_mango_172.jpg,mango,mango,0.7656402737047898,,Pintón
+wm_mango_172.jpg,(nada),mango,0.0,,Pintón
+wm_mango_186.jpg,mango,(no detectado),0.0,,
+wm_mango_186.jpg,mango,(no detectado),0.0,,
+wm_mango_186.jpg,(nada),mango,0.0,,Maduro
+wm_mango_186.jpg,(nada),mango,0.0,,Maduro
+wm_mango_245.jpg,mango,mango,1.0,,Verde
+wm_mango_245.jpg,mango,mango,1.0,,Pintón
+wm_mango_252.jpg,mango,(no detectado),0.0,,
+wm_mango_252.jpg,mango,(no detectado),0.0,,
+wm_mango_252.jpg,mango,(no detectado),0.0,,
+wm_mango_252.jpg,mango,(no detectado),0.0,,
+wm_mango_252.jpg,(nada),tomate,0.0,,Maduro
+wm_mango_252.jpg,(nada),mango,0.0,,Maduro
+wm_manzana_040.jpg,manzana,(no detectado),0.0,,
+wm_manzana_040.jpg,(nada),tomate,0.0,,Maduro
+wm_manzana_052.jpg,manzana,mango,0.9407157960686037,,Pintón
+wm_manzana_059.jpg,manzana,(no detectado),0.0,,
+wm_manzana_059.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_059.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_059.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_059.jpg,(nada),tomate,0.0,,Maduro
+wm_manzana_059.jpg,(nada),manzana,0.0,,Pintón
+wm_manzana_059.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_059.jpg,(nada),tomate,0.0,,Maduro
+wm_manzana_059.jpg,(nada),tomate,0.0,,Maduro
+wm_manzana_059.jpg,(nada),manzana,0.0,,Madura
+cedula_banano_mesa_6.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_6.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_6.jpeg,banano,banano,1.0,Sobremaduro,Sobremaduro
+cedula_banano_mesa_6.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_6.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_tomate_caja_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_2.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_caja_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_3.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_3.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_3.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_caja_3.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_3.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_5.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_5.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_5.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_caja_5.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_caja_5.jpeg,tomate,tomate,1.0,Maduro,Maduro
+foto_20261108_145428.png,tomate,tomate,1.0,,Maduro
+foto_20261108_145428.png,tomate,tomate,1.0,,Maduro
+foto_20261108_145428.png,tomate,tomate,1.0,,Pintón
+foto_20261108_145428.png,tomate,tomate,1.0,,Maduro
+foto_20261108_145428.png,tomate,tomate,1.0,,Maduro
+foto_20261111_232530.png,mango,mango,1.0,,Pintón
+foto_20261111_232530.png,mango,mango,1.0,,Maduro
+foto_20261111_232530.png,mango,mango,1.0,,Pintón
+foto_20261112_095349.png,tomate,tomate,1.0,,Maduro
+foto_20261112_095349.png,tomate,tomate,1.0,,Maduro
+foto_20261112_095349.png,tomate,tomate,1.0,,Maduro
+foto_20261112_095349.png,tomate,tomate,1.0,,Maduro
+foto_20261112_095349.png,tomate,mango,0.7614556082406801,,Maduro
+mangos.jpg,mango,manzana,0.514413296948648,Fruto,Pintón
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,mango,(no detectado),0.0,Fruto,
+mangos.jpg,(nada),banano,0.0,,Verde
+mangos.jpg,(nada),manzana,0.0,,Madura
+mangos.jpg,(nada),manzana,0.0,,Pintón
+mangos.jpg,(nada),mango,0.0,,Maduro
+mangos.jpg,(nada),manzana,0.0,,Pintón
+mangos.jpg,(nada),manzana,0.0,,Madura
+mangos.jpg,(nada),manzana,0.0,,Madura
+mangos.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,manzana,(no detectado),0.0,Fruto,
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),banano,0.0,,Sobremaduro
+manzanas.jpg,(nada),tomate,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+manzanas.jpg,(nada),mango,0.0,,Verde
+manzanas.jpg,(nada),manzana,0.0,,Madura
+manzanas.jpg,(nada),manzana,0.0,,Pintón
+wm_mango_119.jpg,mango,mango,1.0,,Verde
+wm_mango_119.jpg,mango,mango,1.0,,Verde
+wm_mango_119.jpg,mango,(no detectado),0.0,,
+wm_mango_119.jpg,mango,(no detectado),0.0,,
+wm_mango_128.jpg,mango,(no detectado),0.0,,
+wm_mango_128.jpg,(nada),manzana,0.0,,Madura
+wm_mango_128.jpg,(nada),banano,0.0,,Maduro
+wm_mango_134.jpg,mango,(no detectado),0.0,,
+wm_mango_134.jpg,mango,(no detectado),0.0,,
+wm_mango_134.jpg,(nada),mango,0.0,,Pintón
+wm_mango_134.jpg,(nada),mango,0.0,,Pintón
+wm_mango_195.jpg,mango,mango,1.0,,Pintón
+wm_mango_195.jpg,mango,mango,1.0,,Maduro
+wm_mango_195.jpg,mango,mango,1.0,,Maduro
+wm_mango_195.jpg,mango,mango,1.0,,Pintón
+wm_manzana_055.jpg,manzana,(no detectado),0.0,,
+wm_manzana_055.jpg,(nada),mango,0.0,,Pintón
+wm_manzana_055.jpg,(nada),mango,0.0,,Pintón
+wm_manzana_055.jpg,(nada),tomate,0.0,,Maduro
+wm_manzana_055.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_055.jpg,(nada),banano,0.0,,Sobremaduro
+wm_manzana_215.jpg,manzana,(no detectado),0.0,,
+wm_manzana_215.jpg,(nada),mango,0.0,,Maduro
+wm_manzana_215.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_215.jpg,(nada),mango,0.0,,Maduro
+bananos.jpeg,banano,banano,0.5600801712439601,,Maduro
+bananos.jpeg,banano,(no detectado),0.0,,
+bananos.jpeg,banano,(no detectado),0.0,,
+bananos.jpeg,banano,(no detectado),0.0,,
+bananos.jpeg,(nada),banano,0.0,,Sobremaduro
+bananos.jpeg,(nada),banano,0.0,,Sobremaduro
+bananos.jpeg,(nada),banano,0.0,,Sobremaduro
+cedula_banano_mesa_4.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_4.jpeg,banano,banano,1.0,Verde,Verde
+cedula_banano_mesa_4.jpeg,banano,banano,1.0,Sobremaduro,Sobremaduro
+cedula_banano_mesa_4.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_banano_mesa_4.jpeg,banano,banano,1.0,Maduro,Maduro
+cedula_tomate_tela_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_tela_2.jpeg,tomate,tomate,1.0,Pintón,Pintón
+cedula_tomate_tela_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_tela_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+cedula_tomate_tela_2.jpeg,tomate,tomate,1.0,Maduro,Maduro
+foto_20261110_164124.png,tomate,tomate,1.0,,Maduro
+foto_20261110_164124.png,tomate,tomate,1.0,,Maduro
+foto_20261110_164124.png,tomate,tomate,0.6958694605009634,,Maduro
+foto_20261110_164124.png,(nada),banano,0.0,,Maduro
+foto_20261111_231033.png,mango,mango,1.0,,Pintón
+foto_20261111_231033.png,mango,mango,1.0,,Maduro
+foto_20261111_231033.png,mango,mango,1.0,,Pintón
+foto_20261112_083619.png,tomate,tomate,1.0,,Pintón
+foto_20261112_083619.png,tomate,tomate,1.0,,Maduro
+foto_20261112_083619.png,tomate,tomate,1.0,,Maduro
+foto_20261112_083619.png,tomate,tomate,1.0,,Maduro
+foto_20261112_083619.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153047.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153047.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153047.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153047.png,tomate,tomate,1.0,,Maduro
+foto_20261117_153047.png,tomate,tomate,1.0,,Maduro
+mango.jpeg,mango,(no detectado),0.0,,
+mango.jpeg,mango,(no detectado),0.0,,
+mango.jpeg,mango,(no detectado),0.0,,
+mango.jpeg,(nada),mango,0.0,,Pintón
+mango.jpeg,(nada),mango,0.0,,Pintón
+mango.jpeg,(nada),mango,0.0,,Pintón
+wm_mango_137.jpg,mango,(no detectado),0.0,,
+wm_mango_137.jpg,(nada),banano,0.0,,Maduro
+wm_mango_137.jpg,(nada),banano,0.0,,Maduro
+wm_mango_137.jpg,(nada),banano,0.0,,Maduro
+wm_mango_152.jpg,mango,mango,1.0,,Verde
+wm_mango_152.jpg,mango,mango,1.0,,Verde
+wm_mango_180.jpg,mango,mango,1.0,,Pintón
+wm_mango_180.jpg,mango,manzana,0.824977393750628,,Pintón
+wm_mango_180.jpg,mango,(no detectado),0.0,,
+wm_mango_180.jpg,mango,(no detectado),0.0,,
+wm_mango_180.jpg,(nada),mango,0.0,,Pintón
+wm_mango_240.jpg,mango,(no detectado),0.0,,
+wm_mango_240.jpg,(nada),mango,0.0,,Pintón
+wm_mango_255.jpg,mango,(no detectado),0.0,,
+wm_manzana_007.jpg,manzana,(no detectado),0.0,,
+wm_manzana_007.jpg,manzana,(no detectado),0.0,,
+wm_manzana_007.jpg,(nada),banano,0.0,,Pintón
+wm_manzana_007.jpg,(nada),banano,0.0,,Pintón
+wm_manzana_007.jpg,(nada),manzana,0.0,,Madura
+wm_manzana_007.jpg,(nada),mango,0.0,,Maduro
+wm_manzana_007.jpg,(nada),mango,0.0,,Pintón
+wm_manzana_093.jpg,manzana,(no detectado),0.0,,
+wm_manzana_093.jpg,(nada),mango,0.0,,Pintón

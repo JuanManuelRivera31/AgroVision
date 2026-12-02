@@ -31,10 +31,18 @@ from agrovision import procesamiento as proc  # noqa: E402
 from agrovision import segmentacion as seg    # noqa: E402
 
 
-def cajas_reales(nombre_imagen: str, escala: float) -> tuple[list, list]:
-    """Anotaciones de esa imagen, llevadas de píxeles originales a los de trabajo."""
+def cajas_reales(nombre_imagen: str, escala: float, fruta: str | None = None) -> tuple[list, list]:
+    """Cajas de frutos de esa imagen (de ``fruta``, si se da), en píxeles de trabajo.
+
+    Las cajas ``no_fruta`` e ``ignorar`` (ejemplos para el reconocedor) no son frutos.
+    """
     a = pd.read_csv(cfg.ARCHIVO_ANOTACIONES, encoding="utf-8-sig")
     a = a[a["imagen"] == nombre_imagen]
+    if "fruta" in a:
+        a = a[~a["fruta"].isin(["no_fruta", "ignorar"])]
+        if fruta is not None:
+            a = a[a["fruta"].isna() | (a["fruta"] == fruta)]
+    a = a.assign(categoria=a["categoria"].fillna("Fruto"))
     if a.empty:
         raise ValueError(f"No hay cajas anotadas para '{nombre_imagen}' en {cfg.ARCHIVO_ANOTACIONES.name}")
     cajas = [tuple(int(round(v * escala)) for v in f)
@@ -46,10 +54,10 @@ def evaluar(cambios: dict | None = None, fruta: str = "tomate", imagen: str = "t
             dibujar: str | None = None, verbose: bool = True):
     """Segmenta con el perfil (más los cambios dados) y mide contra las anotaciones."""
     p = cfg.cargar_perfil(fruta, **(cambios or {})).segmentacion
-    ruta = cfg.DIR_IMAGENES / imagen
+    ruta = cfg.ruta_imagen(imagen)
     img, escala = proc.redimensionar(proc.cargar_imagen(ruta), p.lado_max, ampliar=True)
     res = seg.segmentar(img, p)
-    gt, cats = cajas_reales(imagen, escala)
+    gt, cats = cajas_reales(imagen, escala, fruta)
     pred = [d.bbox for d in res.detecciones]
     pr = ev.precision_recall(pred, gt, 0.5)
     emparejados = {g for _, g, _ in pr["emparejamientos"]}

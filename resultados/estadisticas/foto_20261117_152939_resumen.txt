@@ -1,0 +1,20 @@
+================================================================
+  AGROVISION - RESULTADO   (foto_20261117_152939.png)
+================================================================
+Fruta           : MANGO (reconocida sola)
+Parecido        : mango 53%, tomate 47%
+Frutos contados : 6
+Madurez         : Verde 0   Pintón 0   Maduro 6
+Diámetro medio  : 8.3 cm   (mínimo 6.6, máximo 10.3)
+
+ #  Madurez     Largo x ancho (cm)  Diám. (cm)  Tamaño
+------------------------------------------------------
+ 1  Maduro         6.6 x 6.3        6.6       Pequeño
+ 2  Maduro         8.2 x 6.5        7.5       Mediano
+ 3  Maduro        12.4 x 8.0        10.3      Grande
+ 4  Maduro         7.6 x 6.8        7.6       Mediano
+ 5  Maduro        12.0 x 9.2        10.3      Grande
+ 6  Maduro         8.4 x 6.8        7.7       Mediano
+
+Tiempo de análisis: 6.9 s
+================================================================

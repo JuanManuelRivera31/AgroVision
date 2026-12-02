@@ -159,7 +159,9 @@ def tomar_foto(origen: int | str, carpeta: Path) -> Path | None:
             if decision is None:
                 return None
             if decision:
-                return guardar_foto(frame, carpeta)
+                # La cédula de referencia lleva datos personales: se guardan tapados.
+                from .referencia import ocultar_datos_tarjeta
+                return guardar_foto(ocultar_datos_tarjeta(frame)[0], carpeta)
     finally:
         camara.cerrar()
         cv2.destroyAllWindows()

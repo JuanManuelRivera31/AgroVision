@@ -27,7 +27,7 @@ def main() -> int:
 
     ruta = Path(a.foto)
     if not ruta.exists():
-        ruta = cfg.DIR_IMAGENES / a.foto
+        ruta = cfg.ruta_imagen(a.foto)
     if not ruta.exists():
         print(f"No existe la foto '{a.foto}'. Disponibles en data/imagenes:")
         for p in cfg.listar_imagenes(cfg.DIR_IMAGENES):

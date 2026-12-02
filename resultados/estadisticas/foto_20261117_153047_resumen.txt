@@ -1,0 +1,19 @@
+================================================================
+  AGROVISION - RESULTADO   (foto_20261117_153047.png)
+================================================================
+Fruta           : TOMATE (reconocida sola)
+Parecido        : tomate 100%
+Frutos contados : 5
+Madurez         : Verde 0   Pintón 0   Maduro 5
+Diámetro medio  : 6.2 cm   (mínimo 5.5, máximo 6.7)
+
+ #  Madurez     Largo x ancho (cm)  Diám. (cm)  Tamaño
+------------------------------------------------------
+ 1  Maduro         6.1 x 6.0        6.1       Mediano
+ 2  Maduro         6.4 x 6.1        6.4       Mediano
+ 3  Maduro         5.4 x 5.2        5.5       Pequeño
+ 4  Maduro         6.7 x 6.7        6.7       Mediano
+ 5  Maduro         6.6 x 6.1        6.4       Mediano
+
+Tiempo de análisis: 1.5 s
+================================================================

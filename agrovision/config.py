@@ -36,6 +36,9 @@ DIR_RES_DISPARIDAD = RESULTADOS / "disparidad"
 DIR_RES_ESTADISTICAS = RESULTADOS / "estadisticas"
 
 DIR_MODELOS = RAIZ / "modelos"
+# Fotos que solo sirven para entrenar el reconocedor (p. ej. de Wikimedia Commons,
+# con sus créditos en creditos.csv). No aparecen en la lista de fotos a analizar.
+DIR_ENTRENAMIENTO = DATA / "entrenamiento"
 DIR_PERFILES = RAIZ / "perfiles"
 
 # Archivos opcionales de anotación manual (ver README, sección Evaluación).
@@ -53,6 +56,14 @@ def crear_estructura() -> None:
               DIR_RES_SEGMENTACIONES, DIR_RES_DISPARIDAD,
               DIR_RES_ESTADISTICAS, DIR_MODELOS):
         d.mkdir(parents=True, exist_ok=True)
+
+
+def ruta_imagen(nombre: str) -> Path:
+    """Busca una imagen por nombre en data/imagenes, data/entrenamiento y data/entrenamiento/mezclas."""
+    for carpeta in (DIR_IMAGENES, DIR_ENTRENAMIENTO, DIR_ENTRENAMIENTO / "mezclas"):
+        if (carpeta / nombre).is_file():
+            return carpeta / nombre
+    return DIR_IMAGENES / nombre
 
 
 def listar_imagenes(carpeta: Path) -> list[Path]:
@@ -168,6 +179,14 @@ class ParametrosSegmentacion:
     # Dos frutos cuyos centros estén más cerca que esta ventana dan una sola
     # semilla y NO se separan, así que un valor alto fusiona racimos.
     ventana_picos_frac: float = 0.6
+
+    # Objetos que salen de la foto: el borde de una mesa, el respaldo de una silla,
+    # una pared... Se rechaza el candidato si la parte de su contorno pegada al marco
+    # supera esta fracción de su perímetro (una franja de mesa a lo largo del borde
+    # da ~0.4). Un fruto cortado por el marco da ~0.2, así que NO se rechaza aquí: el
+    # reconocedor de objetos (que también ve esta fracción, el color y la textura)
+    # decide si es fruto o mueble, y su medida se marca como incompleta. 0 = desactivado.
+    borde_max_frac: float = 0.35
 
     # Fusión de trozos: tras partir un candidato con semillas de bordes, dos trozos
     # vecinos se vuelven a unir si su frontera común mide al menos esta fracción del

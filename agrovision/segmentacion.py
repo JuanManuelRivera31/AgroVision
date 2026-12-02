@@ -85,6 +85,10 @@ def ajuste_elipse(c: np.ndarray, bbox: tuple) -> float:
         return 0.0
     x, y, w, h = bbox
     (cx, cy), ejes, ang = cv2.fitEllipse(c)
+    # Contorno degenerado (casi una línea): la elipse ajustada es enorme y no se
+    # parece a la región. Sin este control el lienzo podía pedir decenas de GB.
+    if not np.all(np.isfinite(ejes)) or max(ejes) > 4 * max(w, h, 1):
+        return 0.0
     m = max(int(max(ejes)), 2)
     forma = (h + 2 * m, w + 2 * m)
     region = np.zeros(forma, np.uint8)
@@ -196,8 +200,34 @@ def separar_watershed(mascara: np.ndarray, img_bgr: np.ndarray,
 # ---------------------------------------------------------------------------
 # Pipeline principal
 # ---------------------------------------------------------------------------
-def segmentar(img_bgr: np.ndarray, p: ParametrosSegmentacion) -> ResultadoSegmentacion:
-    """Detecta los frutos con los parámetros de un perfil (``perfil.segmentacion``)."""
+def fraccion_en_marco(c: np.ndarray, forma: tuple, margen: int = 2) -> float:
+    """Parte del contorno pegada al marco de la imagen (0 = no lo toca, 1 = todo).
+
+    Se cuenta la longitud de contorno a menos de ``margen`` px del borde y se divide
+    por el perímetro. Una mesa o una silla que sale de la foto tiene una buena parte
+    de su contorno sobre el marco; un fruto completo, nada.
+    """
+    alto, ancho = forma[:2]
+    pts = c.reshape(-1, 2)
+    if len(pts) < 2:
+        return 0.0
+    en_marco = ((pts[:, 0] <= margen) | (pts[:, 0] >= ancho - 1 - margen) |
+                (pts[:, 1] <= margen) | (pts[:, 1] >= alto - 1 - margen))
+    # Longitud de los tramos con ambos extremos en el marco (sirve también para
+    # contornos simplificados, como la envolvente convexa).
+    sig = np.roll(pts, -1, axis=0)
+    tramos = np.hypot(*(sig - pts).T)
+    total = tramos.sum()
+    return float(tramos[en_marco & np.roll(en_marco, -1)].sum() / total) if total > 0 else 0.0
+
+
+def segmentar(img_bgr: np.ndarray, p: ParametrosSegmentacion,
+              excluir: np.ndarray | None = None) -> ResultadoSegmentacion:
+    """Detecta los frutos con los parámetros de un perfil (``perfil.segmentacion``).
+
+    ``excluir``: máscara 0/255 (del tamaño de ``img_bgr``) de zonas que no son fruto
+    y se ignoran, p. ej. la cédula de referencia.
+    """
     img, escala = redimensionar(img_bgr, p.lado_max)
     alto, ancho = img.shape[:2]
     area_img = alto * ancho
@@ -208,6 +238,10 @@ def segmentar(img_bgr: np.ndarray, p: ParametrosSegmentacion) -> ResultadoSegmen
 
     # 1) Color
     mc = mascaras_color(hsv, p)
+    if excluir is not None:
+        fuera = excluir if excluir.shape[:2] == (alto, ancho) else \
+            cv2.resize(excluir, (ancho, alto), interpolation=cv2.INTER_NEAREST)
+        mc = {n: cv2.bitwise_and(m, cv2.bitwise_not(fuera)) for n, m in mc.items()}
     distintiva = _unir([m for n, m in mc.items() if n not in p.colores_follaje], img.shape)
     follaje = _unir([mc[n] for n in p.colores_follaje], img.shape)
 
@@ -292,6 +326,9 @@ def segmentar(img_bgr: np.ndarray, p: ParametrosSegmentacion) -> ResultadoSegmen
             cv2.drawContours(mask_r, [_desplazar(visible, -rx, -ry)], -1, 255, cv2.FILLED)
 
         motivo = _validar(cr, mr, frac_distintiva, area_min, area_max, p, dividida)
+        if not motivo and p.borde_max_frac > 0 and \
+                fraccion_en_marco(cr, img.shape) > p.borde_max_frac:
+            motivo = "cortado por el borde de la foto (mueble o fondo)"
         if motivo:
             rechazadas.append(Rechazo(cr, mr["bbox"], motivo))
         else:
@@ -499,24 +536,59 @@ def _fusionar_fragmentos(regiones: list, p: ParametrosSegmentacion) -> list:
     forma de fruto (``aspecto_max``).
     """
     regiones = list(regiones)
+    n = len(regiones)
+    if n < 2:
+        return regiones
     k = np.ones((3, 3), np.uint8)
+    # Los trozos no se pisan (salen de watershed): con una imagen de etiquetas, la
+    # frontera de un trozo con TODOS los demás sale de una sola dilatación. F[i, j] =
+    # píxeles de j dentro de la dilatación de i. Antes se recalculaba par por par en
+    # cada unión (costo ~n³: más de un minuto en una manzana que llena la foto).
+    etiquetas = np.zeros(regiones[0].shape, np.int32)
+    for i, r in enumerate(regiones):
+        etiquetas[r > 0] = i + 1
+
+    def fila(mascara: np.ndarray, m: int) -> np.ndarray:
+        cuenta = np.bincount(etiquetas[cv2.dilate(mascara, k) > 0], minlength=m + 1)
+        return cuenta[1:m + 1].astype(np.float64)
+
+    F = np.stack([fila(r, n) for r in regiones])
+    np.fill_diagonal(F, 0)
+    areas = [float(cv2.countNonZero(r)) for r in regiones]
+    ids = list(range(1, n + 1))                       # etiqueta de cada región en `etiquetas`
     while len(regiones) > 1:
-        mejor = None
-        for i in range(len(regiones)):
-            for j in range(i + 1, len(regiones)):
-                frontera = cv2.countNonZero(cv2.bitwise_and(cv2.dilate(regiones[i], k), regiones[j]))
-                if frontera == 0:
+        m = len(regiones)
+        pares = []
+        for i in range(m):
+            for j in range(i + 1, m):
+                if F[i, j] == 0:
                     continue                                   # no son vecinos
-                menor = min(cv2.countNonZero(regiones[i]), cv2.countNonZero(regiones[j]))
-                contacto = frontera / max(np.sqrt(4 * menor / np.pi), 1.0)
-                if contacto >= p.fusion_contacto and (mejor is None or contacto > mejor[0]):
-                    union = cv2.bitwise_or(regiones[i], regiones[j])
-                    if _solidez_aspecto(union)[1] <= p.aspecto_max and                             _sigue_alargado(regiones[i], regiones[j], union):
-                        mejor = (contacto, i, j, union)
+                contacto = F[i, j] / max(np.sqrt(4 * min(areas[i], areas[j]) / np.pi), 1.0)
+                if contacto >= p.fusion_contacto:
+                    pares.append((contacto, i, j))
+        # El de mayor contacto cuya unión siga teniendo forma de fruto (a igualdad,
+        # el primero en orden, como antes).
+        pares.sort(key=lambda t: -t[0])
+        mejor = None
+        for _, i, j in pares:
+            union = cv2.bitwise_or(regiones[i], regiones[j])
+            if _solidez_aspecto(union)[1] <= p.aspecto_max and _sigue_alargado(regiones[i], regiones[j], union):
+                mejor = (i, j, union)
+                break
         if mejor is None:
             break
-        _, i, j, union = mejor
-        regiones = [r for n, r in enumerate(regiones) if n not in (i, j)] + [union]
+        i, j, union = mejor
+        resto = [t for t in range(m) if t not in (i, j)]
+        etiquetas[etiquetas == ids[j]] = ids[i]
+        nuevo_F = np.zeros((m - 1, m - 1))
+        nuevo_F[:m - 2, :m - 2] = F[np.ix_(resto, resto)]
+        nuevo_F[:m - 2, m - 2] = F[resto, i] + F[resto, j]          # dilatación de k sobre la unión
+        ids = [ids[t] for t in resto] + [ids[i]]
+        regiones = [regiones[t] for t in resto] + [union]
+        areas = [areas[t] for t in resto] + [areas[i] + areas[j]]
+        cuenta = np.bincount(etiquetas[cv2.dilate(union, k) > 0], minlength=n + 1)
+        nuevo_F[m - 2, :m - 2] = [cuenta[e] for e in ids[:-1]]       # dilatación de la unión sobre k
+        F = nuevo_F
     return regiones
 
 
@@ -664,3 +736,125 @@ def _validar(c: np.ndarray, m: dict, frac_distintiva: float, area_min: float, ar
     if solo_verde and ajuste_elipse(c, m["bbox"]) < p.ajuste_elipse_min_verde * (0.95 if dividida else 1):
         return "no elíptico (verde)"
     return ""
+
+
+# ---------------------------------------------------------------------------
+# Segmentación genérica por fondo (no depende de la fruta)
+# ---------------------------------------------------------------------------
+@dataclass
+class ParametrosFondo:
+    """Parámetros de ``segmentar_fondo``. Los tamaños en px están a ``lado_max``."""
+    lado_max: int = 1280
+    franja_borde: float = 0.04      # ancho de la franja del marco de donde se toma el fondo
+    k_fondo: int = 4                # colores de fondo (k-medias sobre la franja)
+    min_frac_cluster: float = 0.08  # colores raros del marco (frutos cortados) no son fondo
+    peso_luz: float = 0.35          # peso de L* frente a a*, b* (las sombras cambian L*, no el color)
+    dist_min: float = 14.0          # distancia de color mínima al fondo (unidades LAB de OpenCV)
+    kernel_apertura: int = 7
+    kernel_cierre: int = 11
+    area_min_frac: float = 0.002
+    area_max_frac: float = 0.35
+    solidez_min: float = 0.70
+    aspecto_max: float = 6.0
+    solidez_para_watershed: float = 0.88
+    umbral_dist_watershed: float = 0.45
+    ventana_picos_frac: float = 0.7
+    borde_max_frac: float = 0.35
+
+
+def mascara_fondo(img: np.ndarray, p: ParametrosFondo) -> tuple:
+    """Distancia de cada píxel al color del fondo y máscara de primer plano.
+
+    El fondo se estima con los colores de una franja del marco de la foto (k-medias):
+    mesa, tela, papel, la cama del celular... lo que rodea a los frutos. Se descartan
+    los colores raros de esa franja (un fruto que toca el borde no es fondo).
+    """
+    suave = cv2.GaussianBlur(img, (5, 5), 0)
+    lab = cv2.cvtColor(suave, cv2.COLOR_BGR2LAB).astype(np.float32)
+    lab[..., 0] *= p.peso_luz
+    alto, ancho = img.shape[:2]
+    b = max(3, int(p.franja_borde * min(alto, ancho)))
+    franja = np.concatenate([lab[:b].reshape(-1, 3), lab[-b:].reshape(-1, 3),
+                             lab[:, :b].reshape(-1, 3), lab[:, -b:].reshape(-1, 3)])
+    rng = np.random.default_rng(0)
+    muestra = franja[rng.choice(len(franja), min(len(franja), 6000), replace=False)]
+    criterio = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5)
+    cv2.setRNGSeed(0)
+    _, etiquetas, centros = cv2.kmeans(muestra, p.k_fondo, None, criterio, 3, cv2.KMEANS_PP_CENTERS)
+    frac = np.bincount(etiquetas.ravel(), minlength=p.k_fondo) / len(etiquetas)
+    centros = centros[frac >= p.min_frac_cluster]
+    dist = np.min(np.stack([np.linalg.norm(lab - c, axis=2) for c in centros]), axis=0)
+    d8 = np.clip(dist * 2, 0, 255).astype(np.uint8)
+    umbral, _ = cv2.threshold(d8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    umbral = max(umbral / 2, p.dist_min)
+    return dist, ((dist > umbral) * 255).astype(np.uint8)
+
+
+def segmentar_fondo(img_bgr: np.ndarray, p: ParametrosFondo | None = None,
+                    excluir: np.ndarray | None = None) -> ResultadoSegmentacion:
+    """Objetos que se apartan del color del fondo, sin suponer de qué fruta son.
+
+    Complementa a ``segmentar`` (que busca los colores de UNA fruta): encuentra frutos
+    con colores o fondos para los que no se ajustó ningún perfil. Decidir si cada
+    objeto es fruto (y de cuál) le toca al reconocedor de objetos.
+    """
+    p = p or ParametrosFondo()
+    img, escala = redimensionar(img_bgr, p.lado_max)
+    alto, ancho = img.shape[:2]
+    area_img = alto * ancho
+    dist, primer_plano = mascara_fondo(img, p)
+    if excluir is not None:
+        fuera = excluir if excluir.shape[:2] == (alto, ancho) else \
+            cv2.resize(excluir, (ancho, alto), interpolation=cv2.INTER_NEAREST)
+        primer_plano = cv2.bitwise_and(primer_plano, cv2.bitwise_not(fuera))
+    m = cv2.morphologyEx(primer_plano, cv2.MORPH_OPEN, kernel_eliptico(p.kernel_apertura))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, kernel_eliptico(p.kernel_cierre))
+    area_min, area_max = p.area_min_frac * area_img, p.area_max_frac * area_img
+
+    regiones, rechazadas = [], []
+    for c in componentes_rellenas(m):
+        mc = metricas_contorno(c)
+        if mc["area"] < area_min:
+            continue
+        x, y, w, h = mc["bbox"]
+        partes = [(c, False)]
+        if mc["solidez"] < p.solidez_para_watershed:
+            local = np.zeros((h, w), np.uint8)
+            cv2.drawContours(local, [_desplazar(c, -x, -y)], -1, 255, cv2.FILLED)
+            trozos = separar_watershed(local, img[y:y + h, x:x + w], p.umbral_dist_watershed,
+                                       p.ventana_picos_frac)
+            if len(trozos) > 1:
+                partes = []
+                for t in trozos:
+                    cs, _ = cv2.findContours(t, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                    if cs:
+                        partes.append((_desplazar(max(cs, key=cv2.contourArea), x, y), True))
+        for cr, dividida in partes:
+            mr = metricas_contorno(cr)
+            motivo = ""
+            if mr["area"] < area_min:
+                motivo = "área pequeña"
+            elif mr["area"] > area_max:
+                motivo = "área excesiva"
+            elif mr["aspecto"] > p.aspecto_max:
+                motivo = "alargado"
+            elif mr["solidez"] < p.solidez_min * (0.95 if dividida else 1):
+                motivo = "poco sólido"
+            elif p.borde_max_frac > 0 and fraccion_en_marco(cr, img.shape) > p.borde_max_frac:
+                motivo = "cortado por el borde de la foto (mueble o fondo)"
+            if motivo:
+                rechazadas.append(Rechazo(cr, mr["bbox"], motivo))
+            else:
+                regiones.append((cr, mr["bbox"], dividida))
+
+    fila = max(1, alto // 12)
+    regiones.sort(key=lambda t: (t[1][1] // fila, t[1][0]))
+    detecciones = []
+    for i, (cr, (x, y, w, h), dividida) in enumerate(regiones, start=1):
+        local = np.zeros((h, w), np.uint8)
+        cv2.drawContours(local, [_desplazar(cr, -x, -y)], -1, 255, cv2.FILLED)
+        detecciones.append(Deteccion(i, cr, (x, y, w, h), local, 1.0, dividida))
+    pre = preprocesar(img)
+    etapas = {"hsv": pre["hsv"], "lab": pre["lab"], "distancia_fondo": dist,
+              "mascara_fondo": primer_plano, "mascara_final": m}
+    return ResultadoSegmentacion(img, escala, etapas, detecciones, rechazadas)

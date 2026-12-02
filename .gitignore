@@ -1,5 +1,18 @@
 .venv/
+.venv_old/
 .pytest_cache/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Caché de características del reconocedor (se regenera sola al entrenar).
+modelos/cache_objetos/
+
+# Fotos con la cédula de referencia: tienen datos personales y NO se suben al
+# repositorio (aunque el sistema las guarda con los datos tapados). Tampoco las
+# escenas mezcladas sintéticas ni los resultados hechos a partir de ellas.
+data/imagenes/cedula_*
+data/entrenamiento/mezclas/*.jpg
+resultados/**/cedula_*
+resultados/**/mezcla_*
+resultados/entrenamiento/

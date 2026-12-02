@@ -2,7 +2,7 @@
 
 **Sistema inteligente de detección, conteo, estimación de tamaño y clasificación de madurez de frutos mediante visión computacional estereoscópica.**
 
-Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y, con visión estéreo calibrada, estima su **profundidad** y su **tamaño físico**. Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura).
+Proyecto universitario en Python + OpenCV. Detecta frutos en fotografías, los cuenta, los clasifica por etapa de madurez y estima su **tamaño en centímetros** usando **la cédula como referencia** (y, con visión estéreo, su profundidad). **Una foto puede traer varias frutas mezcladas:** cada objeto se reconoce por separado (tomate, banano/plátano, mango, manzana o *no es fruta*: mesa, silla, caja, tela) con una SVM entrenada con cajas anotadas, y cada fruto se clasifica con las reglas de madurez de SU fruta. Lo que depende de la fruta está en un **perfil** (`perfiles/<fruta>.json`); hoy hay cuatro: **tomate** (Verde / Pintón / Maduro), **banano** (Verde / Pintón / Maduro / Sobremaduro), **mango** (Verde / Pintón / Maduro) y **manzana** (Verde / Pintón / Madura).
 
 ---
 
@@ -37,12 +37,20 @@ AgroVision/
 │   ├── mango.json
 │   ├── manzana.json
 │   └── banano.json
-├── herramientas/             banco.py (mide P/R/F1), buscar_parametros.py (ajusta un perfil),
-│                             probar_camara.py y revisar_tablero.py (revisa fotos del tablero)
+├── herramientas/             tomar_foto.py y analizar_foto.py (uso diario),
+│                             entrenar_con_fotos.py (seguir entrenando con fotos propias),
+│                             evaluar_reconocedor.py (mide con fotos no vistas),
+│                             generar_mezclas.py (escenas mezcladas sintéticas),
+│                             banco.py y buscar_parametros.py (ajustar un perfil),
+│                             probar_camara.py y revisar_tablero.py
 ├── agrovision/               Código reutilizable
 │   ├── config.py             Rutas (pathlib), parámetros y carga de perfiles
 │   ├── procesamiento.py      Carga, espacios de color, filtros, CLAHE, textura
-│   ├── segmentacion.py       inRange, Canny, morfología, contornos, watershed, validación
+│   ├── segmentacion.py       inRange, Canny, morfología, contornos, watershed, validación;
+│   │                         detector genérico por color de fondo (segmentar_fondo)
+│   ├── reconocimiento.py     Reconocimiento POR OBJETO (varias frutas, no_fruta), entrenamiento
+│   ├── referencia.py         Cédula de referencia: detección, homografía y medidas en mm
+│   ├── resumen.py            Análisis completo de una foto (frutas, madurez, cm) y resumen
 │   ├── caracteristicas.py    Descriptores geométricos y de color por tomate
 │   ├── clasificacion.py      Reglas de madurez + SVM / k-NN / árbol
 │   ├── estereo.py            Calibración, stereoCalibrate, rectificación, SGBM, 3D
@@ -51,25 +59,44 @@ AgroVision/
 │   └── evaluacion.py         Conteo, precisión/recall, matriz de confusión, errores, tiempos
 ├── tests/                    Pruebas con datos sintéticos de respuesta conocida
 ├── data/
-│   ├── imagenes/             Fotos para el Modo 1
+│   ├── imagenes/             Fotos para el Modo 1 (cedula_*: fotos propias con la cédula)
+│   ├── entrenamiento/        Fotos solo para entrenar: Wikimedia Commons (creditos.csv) y
+│   │                         mezclas/ (escenas sintéticas con frutas mezcladas, fuentes.csv)
+│   ├── anotaciones_cajas.csv Cajas anotadas: imagen, x, y, w, h, categoria (madurez), fruta
 │   ├── estereo/izquierda/    Vistas izquierdas (Modo 2; Modo 3 con prefijo m3_)
 │   ├── estereo/derecha/      Vistas derechas (mismo nombre/orden que la izquierda)
 │   └── calibracion/
 │       ├── celular/          Fotos del tablero con el celular (Modo 2)
 │       └── par/izquierda|derecha/  Pares del tablero con PC + celular (Modo 3)
 ├── resultados/{detecciones,segmentaciones,disparidad,estadisticas}/
-└── modelos/                  Calibraciones (.npz) y clasificador entrenado
+└── modelos/                  reconocedor_frutas.joblib, caché de objetos medidos (cache_objetos/),
+                              calibraciones (.npz) y clasificadores de madurez
 ```
 
 ## 3. Cómo usarlo
 
 ### Modo 1 — Fotografía individual
-1. Copie la foto en `data/imagenes/`.
-2. En la Etapa 1 la fruta **se reconoce sola** (`agrovision/reconocimiento.py`, SVM entrenada con `data/referencias_frutas.csv`); para trabajar con una sola fruta se fija con `FRUTA = "mango"`.
-3. Ejecute el Notebook desde el inicio (Etapas 1 a 4 y 8).
-4. Si la detección no es buena, ajuste el perfil (ver abajo). Las figuras de la Etapa 3 muestran cada máscara y el motivo de cada rechazo para guiar el ajuste.
+1. **Cómo tomar la foto:** la **cédula** (o cualquier tarjeta de 8.56 x 5.40 cm) junto a los frutos, sobre la misma mesa, completa y sin taparla; celular mirando hacia abajo; frutos completos dentro de la foto. Se pueden mezclar frutas.
+2. Copie la foto en `data/imagenes/` (o tómela con `tomar_foto.py`).
+3. En la Etapa 1 **cada objeto se reconoce solo** (`agrovision/reconocimiento.py`): la sección 1.2 muestra cada fruto (fruta, madurez, medida) y los candidatos descartados (mesa, silla, caja...). Para forzar una sola fruta: `FRUTA = "mango"`.
+4. Las Etapas 2 a 4 muestran paso a paso la segmentación de la fruta principal; la Etapa 7 mide con la cédula.
 
-**Foto directa con el celular (DroidCam):** `.\.venv\Scripts\python herramientas/tomar_foto.py` abre la cámara; ESPACIO toma la foto y `g`/ENTER la guarda (`r` repite). Al guardar, el sistema reconoce la fruta, cuenta, clasifica la madurez y mide, **imprime el resumen en la terminal** y escribe el análisis completo en `AgroVision.ipynb` sin tener que ejecutarlo (con `--sin-notebook` solo guarda la foto). El tamaño es aproximado: cm con el celular a la altura `ALTURA_CELULAR_CM` (`agrovision/config.py`, deducida de un tomate de 5.5 cm) y Pequeño/Mediano/Grande frente a los demás de la foto. La IP está en `ORIGEN_CELULAR`. También sirve "Ejecutar todo" en el notebook (abre la cámara si no hay una foto de menos de 2 min).
+**Foto directa con el celular (DroidCam):** `.\.venv\Scripts\python herramientas/tomar_foto.py` abre la cámara; ESPACIO toma la foto y `g`/ENTER la guarda (`r` repite). Al guardar, el sistema reconoce cada fruto, cuenta, clasifica la madurez y mide, **imprime el resumen en la terminal** y escribe el análisis completo en `AgroVision.ipynb` sin tener que ejecutarlo (con `--sin-notebook` solo guarda la foto). Con la cédula en la foto los cm salen de ella; **sin cédula** el tamaño es aproximado (celular a la altura `ALTURA_CELULAR_CM` de `agrovision/config.py`) y el resumen lo advierte. La IP está en `celular.txt`. Una foto guardada se analiza con `herramientas/analizar_foto.py <foto>`.
+
+### Seguir entrenando con fotos propias
+El reconocedor mejora con fotos de la misma cámara y del mismo lugar donde se usa. **Lo que más falta hoy: fotos reales de manzana y de mango** (las de manzana son de internet) y fotos reales con frutas mezcladas.
+
+```powershell
+# 5 a 10 fotos de UNA fruta, con la cédula al lado, en distintas posiciones y luces:
+.\.venv\Scripts\python herramientas/entrenar_con_fotos.py --fruta manzana data/imagenes/foto_2026*.png
+# fotos con frutas mezcladas (el sistema propone la fruta de cada objeto y usted corrige):
+.\.venv\Scripts\python herramientas/entrenar_con_fotos.py --fruta mezcla foto_mezcla_1.png
+# medir qué tan bien reconoce, con fotos que no vio al entrenar:
+.\.venv\Scripts\python herramientas/evaluar_reconocedor.py
+.\.venv\Scripts\python herramientas/evaluar_reconocedor.py --mezclas
+```
+
+`entrenar_con_fotos.py` muestra las cajas propuestas numeradas; ENTER acepta todas, `1 3 4` solo esas (las demás quedan como *no es fruta*), `2=mango 5=x` corrige la fruta de una caja (x = no es fruta), `s` salta la foto. Agrega las cajas a `data/anotaciones_cajas.csv` y reentrena (solo mide las fotos nuevas; el resto viene de `modelos/cache_objetos/`). Las escenas sintéticas se regeneran con `herramientas/generar_mezclas.py --n 70` (recorta los frutos anotados con GrabCut y los pega a tamaño real sobre las fotos con cédula).
 
 ### Perfiles de fruta
 Un perfil tiene dos secciones:
@@ -77,7 +104,7 @@ Un perfil tiene dos secciones:
 * `segmentacion`: las **clases de color** (`colores`: nombre → lista de intervalos HSV), cuáles de ellas se confunden con las hojas (`colores_follaje`, normalmente el verde: pasan por el filtro de textura y umbrales de forma más estrictos) y cualquier parámetro de `ParametrosSegmentacion` que cambie para esa fruta (forma, morfología, watershed).
 * `madurez`: las clases de color con las que se cuentan los píxeles del fruto, las **etapas** (cada una con porcentajes `minimos`/`maximos` por clase; gana la primera que se cumple) y la etapa `por_defecto`.
 
-**Agregar una fruta nueva:** copie el perfil de la fruta más parecida (redonda → `tomate.json`, alargada → `banano.json`), cambie colores y etapas, anote las cajas de 1 o 2 fotos en `data/anotaciones_cajas.csv` y ajuste con:
+**Agregar una fruta nueva:** copie el perfil de la fruta más parecida (redonda → `tomate.json`, alargada → `banano.json`), cambie colores y etapas, anote sus fotos con `entrenar_con_fotos.py --fruta <fruta>` (así el reconocedor la aprende) y ajuste la segmentación con:
 
 ```powershell
 .\.venv\Scripts\python herramientas/buscar_parametros.py 400 --fruta <fruta> --imagen <foto>
@@ -86,7 +113,7 @@ Un perfil tiene dos secciones:
 
 Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>.csv`) y su propio clasificador (`modelos/clasificador_madurez_<fruta>.joblib`), porque sus columnas de color son distintas.
 
-**Fotos de banano:** frutos sobre un fondo liso y claro (mantel, papel), sin que se toquen, con luz difusa. Los racimos (bananos pegados a lo largo) todavía no se separan bien: el watershed busca centros de frutos redondos.
+**Fotos de banano/plátano:** frutos sobre un fondo liso (tapete, mantel), sin que se toquen, con luz difusa. En el perfil del banano el verde NO se trata como follaje (se fotografía sobre una mesa, no en la mata): así no se pierden los plátanos verdes con manchas. Los racimos (bananos pegados a lo largo) todavía no se separan bien.
 
 **El proyecto no usa tablero de calibración.** La focal sale de la ficha técnica (focal equivalente a 35 mm del celular, campo de visión de la webcam), la rotación entre vistas de la matriz esencial con puntos SIFT de la propia escena y la escala de la línea base medida con regla. Ver la Etapa 6.1 del notebook.
 
@@ -118,6 +145,10 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 
 **Detección (no solo por color):** HSV + `cv2.inRange` (rojo en dos intervalos, naranja, verde) → la máscara verde se restringe a zonas lisas (`cv2.threshold` sobre la desviación estándar local) y se corta por bordes `cv2.Canny` → apertura/cierre (`cv2.morphologyEx`) → componentes con `cv2.findContours` (`RETR_CCOMP`) → watershed (`cv2.distanceTransform` + `cv2.watershed`) para frutos pegados → **oclusión**: un fruto convexo tapado por tallos o por otro fruto se valida y se mide con su envolvente convexa (`cv2.convexHull`); si la envolvente es redonda (área / círculo mínimo `cv2.minEnclosingCircle` ≥ 0.68) es un solo fruto tapado y no se divide; el color para la madurez se toma solo de los píxeles visibles → unión de la parte verde y roja de un pintón → validación con área (`cv2.contourArea`; además, un área mínima *relativa* a la mediana de los frutos de la misma foto, que no depende de la distancia), circularidad (con `cv2.arcLength`), solidez, relación de aspecto (`cv2.boundingRect`) y ajuste a elipse (`cv2.fitEllipse`), más estricta para candidatos solo verdes.
 
+**Frutas mezcladas y objetos que no son fruto (`reconocimiento.py`):** la foto se segmenta con el perfil de cada fruta y con un **detector genérico** (`segmentar_fondo`: k-medias sobre una franja del marco estima los colores del fondo y se toma lo que se aparta de ellos en LAB). Cada candidato se describe con ~40 características independientes de la fruta: histograma de tono (18 franjas), saturación, brillo, a\*, b\*, dispersión del tono, vetas de color (desviación local de a\* y b\*), manchas oscuras, brillos, textura a dos escalas, densidad de bordes de Canny, alargamiento, circularidad, solidez, ajuste a elipse, hendidura (defecto de convexidad), momentos de Hu y **qué parte de su contorno toca el marco de la foto** (mesas y sillas salen de la foto). Una SVM (RBF, clases balanceadas, probabilidades calibradas) decide tomate / banano / mango / manzana / **no_fruta**. Se acepta un candidato si es fruta con probabilidad suficiente; entre candidatos que se pisan gana el del perfil de su misma fruta (recorta el fruto entero), luego el genérico y al final los de perfiles ajenos (suelen ser trozos); un trozo aceptado se cambia por el candidato completo de la misma fruta que lo contiene. Se entrena con cajas anotadas (`data/anotaciones_cajas.csv`): lo que cae en una caja de fruto es esa fruta, lo que no cae en ninguna es `no_fruta`, y las cajas `ignorar` (peras, limones, media manzana) no se usan. **Aumento de datos:** cada foto se usa además en 3 variantes (recorte, espejo, giro de 90°, brillo, contraste, saturación, tono, balance de blancos, ruido, desenfoque, JPEG) y se agregan escenas **sintéticas con frutas mezcladas** (`generar_mezclas.py`): frutos recortados con GrabCut de las fotos anotadas, pegados a su tamaño real sobre las fotos propias con cédula (con el tapete vaciado por un relleno de iluminación polinómica + textura real).
+
+**Medida con la cédula (`referencia.py`):** la tarjeta ID-1 (85.60 x 53.98 mm, ISO/IEC 7810) se detecta como región clara y poco saturada con forma de rectángulo de proporción 1.586 que no toca el marco (respaldo: contornos de Canny); las esquinas salen de intersecar rectas ajustadas (`cv2.fitLine`) a la parte central de cada lado (las esquinas son redondeadas); la homografía `cv2.getPerspectiveTransform` lleva la mesa a mm y corrige la inclinación del celular; cada contorno se pasa a mm con `cv2.perspectiveTransform`. Largo siguiendo el eje (puntos medios de franjas perpendiculares al eje principal: en el plátano curvo es mayor que la cuerda), grosor = diámetro del mayor círculo inscrito (`cv2.distanceTransform`), diámetro equivalente = √(4A/π). Corrección por la altura del fruto: el contorno está a h = grosor/2 sobre la mesa, más cerca del lente; con la altura de la cámara Hc = f · (mm/px en la tarjeta) el factor es (Hc − h)/Hc.
+
 **Madurez:** porcentaje de píxeles de cada clase de color del perfil dentro de la máscara (excluyendo reflejos y sombras) + reglas por etapa configurables. Con etiquetas manuales, se comparan SVM, k-NN y árbol de decisión mediante validación cruzada estratificada.
 
 **Estéreo (sin tablero):** K por focal equivalente / campo de visión → `cv2.findEssentialMat`+`cv2.recoverPose` (R, dirección de T; escala = línea base medida) → `cv2.stereoRectify` + `cv2.initUndistortRectifyMap` + `cv2.remap` → `cv2.StereoSGBM` → `cv2.reprojectImageTo3D` (Z = f·B/d). Tamaño físico = tamaño_px · Z / f usando la mediana de Z dentro de cada fruto.
@@ -138,16 +169,48 @@ Cada fruta tiene su propio archivo de etiquetas (`data/etiquetas_madurez_<fruta>
 | PC + celular sin tablero (FOV + matriz esencial, K distinta por cámara) | ✅ | ✅ sintético · ⏳ DroidCam | Sintético con f = 900 y 1050 px: Z ±6 %, error epipolar < 1 px. Falta capturar con DroidCam |
 | Rectificación + SGBM + profundidad | ✅ | ✅ sintético | Plano a distancia conocida: Z ±2 %; cadena completa: Z ±5 %, diámetro ±8 % |
 | Captura PC + celular | ✅ | ✅ webcam · ⏳ celular | Webcam del PC probada con `probar_camara.py` (720p a 8 FPS, 480p a 30 FPS). Falta conectar el celular |
-| Evaluación (conteo, P/R, confusión, errores) | ✅ | ⏳ | Requiere conteos, anotaciones y medidas reales |
+| Evaluación (conteo, P/R, confusión, errores) | ✅ | ✅ | `herramientas/evaluar_reconocedor.py` (validación cruzada por foto); falta comparar los cm con medidas de regla (`data/medidas_reales.csv`) |
+| Medida con la cédula | ✅ | ✅ sintético · ✅ 13 fotos reales | Sintético: disco de 60 mm medido ±3 %, escala de la tarjeta ±2 % con giros de 0°, 8° y 85°. Real: cédula hallada en las 13 fotos con cédula y en ninguna de las 24 sin cédula; los mismos 5 tomates fotografiados 7 veces dan el mismo diámetro ±1.5 %. **Falta comparar con regla** |
+| Reconocimiento por objeto (frutas mezcladas, no_fruta) | ✅ | ✅ fotos no vistas | Ver la tabla "Reconocimiento" abajo |
 
 "Sintético" = imágenes generadas por las pruebas en `tests/` con geometría y colores conocidos. Comprueban que el código calcula correctamente; **no son resultados del sistema sobre tomates reales**.
 
 **Limitación conocida:** los parámetros morfológicos están en píxeles a `lado_max = 1280`. En las pruebas sintéticas, los tomates verdes de ~55 px de diámetro (frutos lejanos o pequeños en la imagen) no fueron detectados, mientras que los de ~70 px o más sí; los rojos se detectaron en todas las escalas probadas. Con fotos reales probablemente haya que ajustar `kernel_apertura_verde`, `textura_max_verde` y los umbrales de Canny.
+
+### Reconocimiento (medido con fotos que el modelo NO vio al entrenar)
+
+Validación cruzada por foto (`herramientas/evaluar_reconocedor.py`, 5 grupos; las escenas sintéticas solo entran al entrenamiento si ninguna de sus fotos de origen está en el grupo de prueba). Un fruto está bien si un objeto aceptado lo cubre con IoU ≥ 0.5 y la fruta coincide.
+
+**Fotos reales** (77 fotos anotadas; IoU ≥ 0.5):
+
+| Origen de las fotos | Fotos | Frutos | Bien reconocidos | No detectados | Confundidos | Objetos de más |
+|---|---|---|---|---|---|---|
+| Propias con cédula | 13 | 65 | **65** | 0 | 0 | **0** |
+| Propias DroidCam | 20 | 86 | 79 | 6 | 1 | 6 |
+| Wikimedia Commons | 40 | 91 | 46 | 40 | 5 | 64 |
+| Otras de internet (montones) | 4 | 33 | 1 | 31 | 1 | 34 |
+
+Por fruta (todas las fotos reales): tomate F1 0.92 · banano 0.78 · mango 0.60 · manzana 0.08. Madurez de los frutos bien reconocidos con etapa anotada: **94 %** (n = 68).
+
+**Escenas con frutas mezcladas** (`--mezclas`: 74 escenas armadas solo con fotos que el modelo no vio, sobre el tapete con cédula; cada modelo entrenado con la otra mitad de las fotos):
+
+| Fruta | Anotados | Bien reconocidos | Precisión | Recall | F1 | Confusión principal |
+|---|---|---|---|---|---|---|
+| Banano/plátano | 87 | 84 | 0.94 | 0.97 | **0.96** | — |
+| Tomate | 156 | 156 | 0.81 | 1.00 | **0.90** | recibe manzanas rojas |
+| Mango | 46 | 38 | 0.49 | 0.83 | 0.61 | recibe manzanas amarillas |
+| Manzana | 103 | 35 | 0.92 | 0.34 | 0.50 | 34 → mango, 31 → tomate |
+| **Total** | 392 | 313 | 0.79 | 0.80 | **0.79** | 13 objetos de más |
+
+Madurez en las escenas mezcladas: **97 %** (n = 170).
+
+**Lectura honesta:** en las fotos propias (las del escenario real del proyecto) el sistema cuenta y reconoce casi todo y no acepta la mesa como fruto, pero las fotos con cédula son 5-6 tomas de la MISMA escena, así que el modelo vio escenas "hermanas" al entrenar. Las fotos de internet (montones apretados, frutos que llenan la foto) son mucho más difíciles. **La manzana es la fruta más débil**: todas sus fotos son de internet y se confunde con el tomate (las rojas) y con el mango (las amarillas o verdes). Se corrige con fotos propias de manzana (`entrenar_con_fotos.py`).
 
 ## 6. Archivos de referencia para la evaluación (opcionales)
 
 | Archivo | Columnas |
 |---|---|
 | `data/etiquetas_madurez_<fruta>.csv` | Lo genera el Notebook; llenar `categoria_real` con una etapa del perfil |
-| `data/anotaciones_cajas.csv` | `imagen,x,y,w,h,categoria` (píxeles de la foto original) |
+| `data/anotaciones_cajas.csv` | `imagen,x,y,w,h,categoria,fruta` (píxeles de la foto original). `fruta`: tomate, banano, mango, manzana, `no_fruta` (ejemplo negativo) o `ignorar` (objeto ambiguo); `categoria`: etapa de madurez (opcional) |
+| `data/entrenamiento/creditos.csv` | Origen, autor y licencia de cada foto de Wikimedia Commons (CC0 / dominio público / CC BY / CC BY-SA) |
 | `data/medidas_reales.csv` | `imagen,id,diametro_real_mm,profundidad_real_mm` |

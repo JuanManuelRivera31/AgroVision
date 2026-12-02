@@ -1,7 +1,75 @@
 # AgroVisión — estado del proyecto (para el equipo)
 
-*Actualizado: 11 de noviembre de 2026. Lo más reciente va
+*Actualizado: 1 de diciembre de 2026. Lo más reciente va
 primero; debajo está la bitácora de cada sesión.*
+
+## 1 de diciembre: correcciones del profesor (muebles, cédula, frutas mezcladas) y entrenamiento
+
+**Lo que pidió el profesor y cómo quedó**
+
+1. **"Al tomar la foto en mesas o sillas toma objetos como frutas".** Antes cada perfil decidía solo por color
+   y forma, y el borde de madera de la mesa salía como fruto. Ahora hay un **reconocedor por objeto**
+   (`agrovision/reconocimiento.py`): todos los candidatos (de los 4 perfiles y de un detector genérico por color
+   de fondo) pasan por una SVM que decide tomate / banano / mango / manzana / **no_fruta**, entrenada con cajas
+   anotadas donde la madera, la caja plástica, la tela, cables, etc. son ejemplos de *no_fruta*. Entre sus
+   características está qué parte del contorno toca el marco de la foto (los muebles salen de la foto) y la
+   textura (vetas, tejido). Además se rechaza de entrada lo que está casi todo pegado al marco
+   (`borde_max_frac` = 0.35) y la cédula se excluye. En `cedula_banano_mesa_*` la madera aparece como candidato
+   y se descarta (sección 1.2 del notebook, en rojo). En las 33 fotos propias evaluadas sin haberlas visto:
+   0 objetos de la mesa aceptados en las 13 fotos con cédula, 6 objetos de más en las 20 de DroidCam.
+2. **"Medir tomando una cédula al lado como referencia".** `agrovision/referencia.py`: la cédula (tarjeta
+   ID-1, 85.60 x 53.98 mm) se detecta sola (región clara, rectángulo de proporción 1.586 que no toca el marco),
+   sus esquinas se precisan con rectas ajustadas a los lados y una homografía lleva la mesa a mm (corrige además
+   la inclinación del celular). Largo siguiendo la curva (plátano), grosor = mayor círculo inscrito, diámetro
+   equivalente, y corrección por la altura del fruto. Verificado: cédula hallada en 13/13 fotos con cédula y en
+   0/24 sin cédula; los mismos 5 tomates en 7 fotos dan el mismo diámetro ±1.5 %; prueba sintética ±3 %.
+   La altura fija de 27.45 cm queda solo como respaldo sin cédula (y en estas fotos el celular estaba a ~34 cm:
+   con la altura fija los tomates salían ~18 % más pequeños). **Falta comparar con medidas de regla.**
+3. **"Al mezclar las frutas no las toma todas y confunde algunas".** Antes se elegía UNA fruta para toda la
+   foto. Ahora cada objeto se reconoce por separado y se clasifica con las reglas de madurez de SU fruta
+   (`resumen.analizar_imagen`, sección 1.2 del notebook, `analizar_foto.py`, `tomar_foto.py`).
+4. **Entrenar con las fotos nuevas y llenar vacíos (manzana, mango).** Se agregaron las 13 fotos con cédula
+   (`data/imagenes/cedula_*`), 44 fotos libres de Wikimedia Commons de mango y manzana
+   (`data/entrenamiento/`, créditos y licencias en `creditos.csv`), aumento de datos (3 variantes por foto:
+   recorte, espejo, giro, luz, color, ruido, desenfoque, JPEG) y 62 escenas **sintéticas con frutas mezcladas**
+   (`herramientas/generar_mezclas.py`: frutos recortados con GrabCut y pegados a tamaño real sobre las fotos con
+   cédula). Total: 139 imágenes, 13 404 ejemplos. Cajas de 79 fotos anotadas en `data/anotaciones_cajas.csv`
+   (nueva columna `fruta`; también `no_fruta` e `ignorar`).
+
+**Resultados medidos con fotos que el modelo NO vio** (`herramientas/evaluar_reconocedor.py`)
+
+| Origen de las fotos | Frutos | Bien reconocidos | Objetos de más |
+|---|---|---|---|
+| Propias con cédula (13 fotos) | 65 | 65 | 0 |
+| Propias DroidCam (20 fotos) | 86 | 79 | 6 |
+| Internet / Wikimedia (44 fotos) | 124 | 47 | 98 |
+
+Escenas con frutas mezcladas armadas solo con fotos no vistas (74 escenas, `--mezclas`): 313/392 frutos bien
+(F1 0.79): plátano 0.96, tomate 0.90, mango 0.61, manzana 0.50 (34 manzanas tomadas como mango, 31 como tomate);
+solo 13 objetos de más. Madurez 97 % (n = 170).
+
+Madurez (frutos con etapa anotada y bien reconocidos): 94 % en fotos reales.
+Ojo: las fotos con cédula son 5-6 tomas de la MISMA escena (el modelo vio escenas "hermanas"); las de internet
+(montones, frutos que llenan la foto) son mucho más difíciles. **La manzana es la fruta débil**: no hay ni una
+foto propia; se confunde con tomate (rojas) y mango (amarillas/verdes).
+
+**Otros cambios**
+* Madurez del tomate: el pintón se reconoce por el AMARILLO (tono 18-34 ≤ 22 % para Maduro), no por falta de
+  rojo; antes el tomate amarillo-rosado de la charola salía Maduro. Plátano: el verde claro (tono 28-34) cuenta
+  como verde (antes los plátanos verdes salían Pintón). Perfil banano: el verde ya no es follaje (no se perdían
+  los plátanos verdes) y `fusion_contacto` 0.2.
+* `_fusionar_fragmentos` reescrito con una imagen de etiquetas: mismo resultado (verificado en 40 casos) y de
+  más de 1 minuto a ~1 s en una manzana que llena la foto. `ajuste_elipse` ya no pide decenas de GB con
+  contornos degenerados.
+* Herramientas nuevas: `entrenar_con_fotos.py` (seguir entrenando con fotos propias), `evaluar_reconocedor.py`,
+  `generar_mezclas.py`. Notebook: sección 1.2 (cada fruto y los candidatos descartados), Etapa 7 con la cédula,
+  8.1 evalúa todas las frutas de la foto. 35 pruebas (7 nuevas).
+
+**Siguiente paso**
+* Tomar fotos propias de **manzana** y **mango** (5-10 de cada una, con la cédula) y **fotos reales con frutas
+  mezcladas**, y pasarlas por `entrenar_con_fotos.py`.
+* Medir 5-10 frutos con regla/calibrador y llenar `data/medidas_reales.csv` para dar el error de la medida en cm.
+* Después: consultas en lenguaje natural sobre los resultados (por definir con el equipo).
 
 ## 11 de noviembre (noche): mangos reales y flujo de la foto
 

@@ -1,13 +1,13 @@
 {
   "nombre": "banano",
-  "descripcion": "Banano alargado y curvo. Madurez por verde -> amarillo -> manchas café. Ajustado con data/imagenes/bananos_separados.jpeg (solo bananos con manchas).",
+  "descripcion": "Banano o plátano, alargado y curvo. Madurez por verde -> amarillo -> manchas café. Ajustado con bananos_separados.jpeg y las fotos cedula_banano_mesa_*.jpeg (plátanos verdes, amarillos y negros sobre una mesa). El verde NO se trata como follaje: se fotografía sobre una superficie, no en la mata, y así no se pierden los plátanos verdes con manchas.",
   "segmentacion": {
     "colores": {
       "amarillo": [[[16, 80, 100], [32, 255, 255]]],
       "cafe": [[[0, 60, 30], [20, 255, 150]]],
       "verde": [[[33, 50, 50], [85, 255, 255]]]
     },
-    "colores_follaje": ["verde"],
+    "colores_follaje": [],
     "aspecto_max": 6.0,
     "circularidad_min": 0.2,
     "solidez_min": 0.6,
@@ -20,15 +20,15 @@
     "area_min_rel": 0.5,
     "kernel_cierre": 15,
     "semillas_por_bordes": true,
-    "fusion_contacto": 0.3,
+    "fusion_contacto": 0.2,
     "bordes_suavizado": 5,
     "semillas_apertura": 9
   },
   "madurez": {
     "colores": {
       "cafe": [[[0, 0, 0], [30, 255, 110]]],
-      "amarillo": [[[16, 0, 111], [32, 255, 255]]],
-      "verde": [[[33, 0, 0], [85, 255, 255]]]
+      "amarillo": [[[16, 0, 111], [27, 255, 255]]],
+      "verde": [[[28, 0, 0], [85, 255, 255]]]
     },
     "s_min_valido": 40,
     "v_min_valido": 40,
