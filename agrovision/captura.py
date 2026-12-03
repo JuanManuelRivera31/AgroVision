@@ -25,11 +25,60 @@ import numpy as np
 from .procesamiento import guardar_imagen
 
 
+def comprobar_red(url: str, espera: float = 3.0) -> None:
+    """Falla en segundos si el celular no responde (OpenCV tarda hasta minuto y medio en rendirse).
+
+    Solo prueba que el puerto esté abierto (no pide video), así que no ocupa la conexión
+    de la app. No hace nada si ``url`` no es una dirección de red (p. ej. un archivo de video).
+    """
+    import socket
+    from urllib.parse import urlsplit
+    u = urlsplit(str(url))
+    puertos = {"http": 80, "https": 443, "rtsp": 554}
+    if u.scheme not in puertos or not u.hostname:
+        return
+    destino = f"{u.hostname}:{u.port or puertos[u.scheme]}"
+    try:
+        with socket.create_connection((u.hostname, u.port or puertos[u.scheme]), timeout=espera):
+            pass
+    except ConnectionRefusedError as e:
+        raise RuntimeError(f"{destino} rechazó la conexión: el celular está en la red pero la app "
+                           "DroidCam no está abierta (o muestra otro puerto)") from e
+    except OSError as e:
+        raise RuntimeError(f"{destino} no responde: la IP no es la que muestra DroidCam o el celular "
+                           "no está en la misma red WiFi que el PC") from e
+
+
+def ventana_cerrada(ventana: str) -> bool:
+    """True si el usuario cerró la ventana con la X."""
+    try:
+        return cv2.getWindowProperty(ventana, cv2.WND_PROP_VISIBLE) < 1
+    except cv2.error:
+        return True
+
+
+def mostrar_ventana(imagen: np.ndarray, ventana: str, ancho: int = 1100) -> None:
+    """Muestra la imagen (siempre encima) hasta que se presione una tecla o se cierre con la X.
+
+    Con ``cv2.waitKey(0)`` el programa se quedaba esperando para siempre si la ventana se
+    cerraba con la X; aquí se revisa cada 0,1 s.
+    """
+    f = ancho / imagen.shape[1]
+    cv2.imshow(ventana, cv2.resize(imagen, None, fx=f, fy=f))
+    cv2.setWindowProperty(ventana, cv2.WND_PROP_TOPMOST, 1)
+    while cv2.waitKey(100) == -1 and not ventana_cerrada(ventana):
+        pass
+    cv2.destroyAllWindows()
+    cv2.waitKey(1)
+
+
 class FuenteCamara:
     def __init__(self, origen: int | str, nombre: str = "",
                  resolucion: tuple[int, int] | None = None):
         self.origen = origen
         self.nombre = nombre or str(origen)
+        if isinstance(origen, str):
+            comprobar_red(origen)
         backend = cv2.CAP_DSHOW if isinstance(origen, int) and _es_windows() else cv2.CAP_ANY
         self.cap = cv2.VideoCapture(origen, backend)
         if resolucion and isinstance(origen, int):
@@ -99,7 +148,7 @@ def franja_texto(img: np.ndarray, *lineas: str, alto_linea: int = 30) -> np.ndar
 
 def capturar_foto(fuente: FuenteCamara, ventana: str = "AgroVision - ESPACIO: tomar foto, q: salir",
                   ancho_vista: int = 1000, aviso: str = ""):
-    """Vista en vivo hasta pulsar ESPACIO (devuelve el fotograma) o q/ESC (devuelve None)."""
+    """Vista en vivo hasta pulsar ESPACIO (devuelve el fotograma) o q/ESC/X (devuelve None)."""
     cv2.namedWindow(ventana, cv2.WINDOW_AUTOSIZE)
     cv2.setWindowProperty(ventana, cv2.WND_PROP_TOPMOST, 1)
     while True:
@@ -112,23 +161,23 @@ def capturar_foto(fuente: FuenteCamara, ventana: str = "AgroVision - ESPACIO: to
         k = cv2.waitKey(30) & 0xFF
         if k == 32:
             return frame
-        if k in TECLAS_SALIR:
+        if k in TECLAS_SALIR or ventana_cerrada(ventana):
             return None
 
 
 def confirmar_foto(frame: np.ndarray, ventana: str, ancho_vista: int = 1000) -> bool | None:
-    """Muestra la foto tomada. True = guardar (g/ENTER), False = repetir (r), None = cancelar (q/ESC)."""
+    """Muestra la foto tomada. True = guardar (g/ENTER), False = repetir (r), None = cancelar (q/ESC/X)."""
     f = ancho_vista / frame.shape[1]
     vista = franja_texto(cv2.resize(frame, None, fx=f, fy=f),
                          "g / ENTER: guardar foto     r: repetir foto     q: cancelar")
+    cv2.imshow(ventana, vista)
     while True:
-        cv2.imshow(ventana, vista)
-        k = cv2.waitKey(0) & 0xFF
+        k = cv2.waitKey(100) & 0xFF
         if k in TECLAS_GUARDAR:
             return True
         if k in TECLAS_REPETIR:
             return False
-        if k in TECLAS_SALIR:
+        if k in TECLAS_SALIR or ventana_cerrada(ventana):
             return None
 
 

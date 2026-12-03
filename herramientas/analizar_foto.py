@@ -4,6 +4,7 @@ r"""Analiza una foto YA GUARDADA (sin cámara): reconoce la fruta, cuenta, madur
     .\.venv\Scripts\python herramientas/analizar_foto.py mangos.jpg --sin-ventana
     .\.venv\Scripts\python herramientas/analizar_foto.py cedula_juntas_1.jpeg --preguntar
     .\.venv\Scripts\python herramientas/analizar_foto.py cedula_juntas_1.jpeg --voz
+    .\.venv\Scripts\python herramientas/analizar_foto.py ultima --voz     # la foto más reciente
 
 Imprime el resumen en la terminal, guarda la imagen del resultado en
 resultados/detecciones/ y (salvo --sin-ventana) la muestra en una ventana. Con
@@ -22,7 +23,7 @@ from agrovision import config as cfg, resumen              # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Analiza una foto guardada (sin cámara)")
-    ap.add_argument("foto", help="ruta de la foto, o solo el nombre si está en data/imagenes")
+    ap.add_argument("foto", help="ruta de la foto, el nombre si está en data/imagenes, o «ultima» (la más reciente)")
     ap.add_argument("--sin-ventana", action="store_true", help="no abrir la ventana con el resultado")
     ap.add_argument("--preguntar", action="store_true",
                     help="después del resumen, hacer preguntas en lenguaje natural sobre la foto")
@@ -32,29 +33,25 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
 
-    ruta = Path(a.foto)
-    if not ruta.exists():
-        ruta = cfg.ruta_imagen(a.foto)
-    if not ruta.exists():
+    ruta = cfg.resolver_foto(a.foto)
+    if not ruta.is_file():
         print(f"No existe la foto '{a.foto}'. Disponibles en data/imagenes:")
         for p in cfg.listar_imagenes(cfg.DIR_IMAGENES):
             print("  ", p.name)
         return 1
 
     cfg.crear_estructura()
+    print(f"Analizando {ruta.name}...")
     analisis = resumen.analizar_foto(ruta)
     print(resumen.texto_resumen(analisis))
     resumen.guardar_resumen(analisis)
     salida = resumen.guardar_imagen_resultado(analisis)
-    print(f"\nImagen del resultado: {salida}")
+    print(f"\nImagen del resultado guardada en: {salida}")
     if not a.sin_ventana:
-        import cv2
-        img = resumen.imagen_resultado(analisis)
-        f = 1100 / img.shape[1]
-        ventana = "AgroVision - resultado (cualquier tecla para cerrar)"
-        cv2.imshow(ventana, cv2.resize(img, None, fx=f, fy=f))
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
+        from agrovision.captura import mostrar_ventana
+        if a.voz or a.preguntar:
+            print("Mírela y ciérrela (cualquier tecla o la X) para pasar a las preguntas.")
+        mostrar_ventana(resumen.imagen_resultado(analisis), "AgroVision - resultado (cualquier tecla para cerrar)")
     if a.voz:
         from agrovision import consultas, voz
         voz.conversar_por_voz(consultas.Resultados.desde_analisis(analisis))

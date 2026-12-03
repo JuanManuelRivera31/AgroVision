@@ -3,6 +3,27 @@
 *Actualizado: 2 de diciembre de 2026. Lo más reciente va
 primero; debajo está la bitácora de cada sesión.*
 
+## 2 de diciembre (noche, 2): foto con el celular → preguntas por voz, sin tropiezos
+
+Flujo pedido: **tomar la foto con el celular (DroidCam) y preguntarle por voz desde el PC** = `EJECUTAR.bat`
+opción 3. Se revisó de punta a punta y se corrigió lo que podía hacer fallar la prueba:
+
+* **IP de otra red:** `celular.txt` tenía la IP de la universidad. Con una IP que no responde, OpenCV tardaba
+  **91 s** en rendirse. Ahora se comprueba la conexión en 3 s (`captura.comprobar_red`, sin pedir video) y, si
+  no responde, el programa **pide la IP** que muestra DroidCam, reintenta y la guarda en `celular.txt`.
+* **Ventanas:** cerrar la ventana del resultado (o la de la cámara) con la X dejaba el programa esperando una tecla
+  para siempre. Ahora se cierra con cualquier tecla o con la X (`captura.mostrar_ventana`).
+* **Elegir la foto:** en las opciones 2, 5 y 6, **solo ENTER** = la foto más reciente (`config.resolver_foto`), en vez
+  de escribir `foto_20261203_101500.png`. Además, ENTER en blanco en el menú ya no repite la opción anterior.
+* **Privacidad:** las fotos nuevas `foto_*` (llevan la cédula) quedan fuera de GitHub; las de noviembre siguen.
+* **`.bat` con saltos de línea CRLF** (`.gitattributes`): con LF, cmd a veces no encuentra las etiquetas del menú.
+
+**Cómo se probó:** un «DroidCam falso» (servidor local que transmite una foto real de DroidCam en
+`http://127.0.0.1:4747/video`) y teclas enviadas a las ventanas: conectar → ESPACIO → g → resumen → cerrar el
+resultado → «¿cuántos frutos hay?» → «En la foto hay 5 frutos: 5 tomates» → salir, en 20 s, y el notebook escrito.
+Con la IP equivocada, el menú falla en 4 s, pide la IP y ENTER cancela. **Pruebas:** 67 (4 nuevas en
+`tests/test_celular.py`). Falta la prueba con el celular real y personas hablando.
+
 ## 2 de diciembre (noche): preguntas POR VOZ
 
 **Qué se hizo.** Las preguntas en lenguaje natural ahora se pueden hacer **hablando**, y el sistema **responde en

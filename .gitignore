@@ -19,3 +19,9 @@ data/entrenamiento/mezclas/*.jpg
 resultados/**/cedula_*
 resultados/**/mezcla_*
 resultados/entrenamiento/
+
+# Fotos NUEVAS tomadas con el celular (foto_AAAAMMDD_...): llevan la cédula de
+# referencia, así que tampoco se suben. Las foto_* de noviembre (sin cédula) ya
+# están en el repositorio y siguen ahí: .gitignore no afecta archivos ya subidos.
+data/imagenes/foto_*
+resultados/**/foto_*

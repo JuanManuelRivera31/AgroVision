@@ -74,6 +74,24 @@ def listar_imagenes(carpeta: Path) -> list[Path]:
                   if p.suffix.lower() in EXTENSIONES_IMAGEN)
 
 
+def ultima_imagen(carpeta: Path | None = None) -> Path | None:
+    """La foto más reciente de data/imagenes (la última que se tomó o se copió)."""
+    fotos = listar_imagenes(carpeta or DIR_IMAGENES)
+    return max(fotos, key=lambda p: p.stat().st_mtime) if fotos else None
+
+
+PALABRAS_ULTIMA = ("", "ultima", "última")
+
+
+def resolver_foto(nombre: str) -> Path:
+    """Ruta de una foto dada como ruta, como nombre de data/imagenes o como «ultima»."""
+    nombre = str(nombre).strip().strip('"')
+    if nombre.lower() in PALABRAS_ULTIMA:
+        return ultima_imagen() or DIR_IMAGENES / "ultima"
+    ruta = Path(nombre)
+    return ruta if ruta.is_file() else ruta_imagen(nombre)
+
+
 def _rangos_hsv(colores: dict) -> dict:
     """{nombre: [(bajo, alto), ...]} con tuplas, venga de Python o de JSON (listas)."""
     return {nombre: [(tuple(bajo), tuple(alto)) for bajo, alto in rangos]
@@ -110,6 +128,24 @@ def _origen_celular() -> int | str:
     except OSError:
         pass
     return "http://172.27.29.21:4747/video"
+
+
+def guardar_origen_celular(texto: str) -> None:
+    """Recuerda en celular.txt la IP (o el índice de cámara) que funcionó; conserva los comentarios."""
+    global ORIGEN_CELULAR
+    texto = str(texto).strip()
+    try:
+        lineas = ARCHIVO_CELULAR.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lineas = ["# IP del celular con DroidCam (la que muestra la app en pantalla)."]
+    for i, linea in enumerate(lineas):
+        if linea.split("#")[0].strip():
+            lineas[i] = texto
+            break
+    else:
+        lineas.append(texto)
+    ARCHIVO_CELULAR.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    ORIGEN_CELULAR = normalizar_origen(texto)
 
 
 # Celular por DroidCam (IP y puerto que muestra la app) y su focal equivalente a 35 mm.

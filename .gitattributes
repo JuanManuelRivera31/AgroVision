@@ -1,0 +1,3 @@
+# Los .bat de Windows necesitan saltos de línea CRLF: con solo LF, cmd a veces no
+# encuentra las etiquetas de goto/call y el menú se comporta de forma extraña.
+*.bat text eol=crlf

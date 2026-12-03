@@ -89,7 +89,7 @@ Si además quiere **ejecutar** el sistema, siga desde la sección 2.
    | `Creando entorno virtual .venv ...` | Crea una carpeta `.venv` con un Python aislado solo para este proyecto | ~30 s |
    | `Instalando librerias ...` (muchas líneas “Downloading / Using cached”) | Descarga e instala las librerías de `requirements.txt` | 3–8 min |
    | `Registrando el kernel de Jupyter ...` | Deja listo el notebook | segundos |
-   | `Verificando con las pruebas automaticas ...` | Corre las 63 pruebas | ~1 min |
+   | `Verificando con las pruebas automaticas ...` | Corre las 67 pruebas | ~3 min |
    | **`Todas las pruebas pasaron.`** | Todo funciona | — |
    | `Instalacion terminada.` | Fin. Pulse una tecla para cerrar la ventana | — |
 
@@ -128,7 +128,7 @@ Esto es lo mínimo para evaluar el trabajo. Haga **doble clic en `EJECUTAR.bat`*
 ```
  1  Ver el sistema SIN camara (abre el notebook en el navegador)
  2  Analizar una foto guardada y preguntarle POR VOZ
- 3  Tomar una foto con el celular (DroidCam), analizarla y preguntarle POR VOZ
+ 3  Tomar una foto con el celular (DroidCam) y preguntarle POR VOZ
  4  Correr las pruebas automaticas
  5  Preguntar POR VOZ sobre una foto (manos libres: solo hablar)
  6  Preguntar ESCRIBIENDO sobre una foto (chat)
@@ -137,7 +137,7 @@ Esto es lo mínimo para evaluar el trabajo. Haga **doble clic en `EJECUTAR.bat`*
 
 ### Opción 2 — Analizar una foto (la más directa)
 
-Escriba **2**, ENTER, y luego el nombre de una foto. Recomendadas:
+Escriba **2**, ENTER, y luego el nombre de una foto (o **solo ENTER** = la foto más reciente, p. ej. la que acaba de tomar con el celular). Recomendadas:
 
 | Foto | Escriba este nombre | Resultado esperado |
 |-------|---------------------|--------------------|
@@ -163,7 +163,7 @@ Medida          : con la cédula de referencia (8.56 x 5.40 cm); celular a ~34 c
  #  Fruta    Madurez      Largo x grosor (cm)  Diám. (cm) Tamaño   Seguridad   <- una fila por fruto
 ```
 
-y se abre una ventana con cada fruto (número, fruta, madurez y medida) y la cédula marcada (ciérrela con cualquier tecla). La imagen también queda guardada en `resultados/detecciones/`. Si en la foto no está la cédula, el resumen avisa que la medida es **aproximada**.
+y se abre una ventana con cada fruto (número, fruta, madurez y medida) y la cédula marcada (ciérrela con cualquier tecla o con la X). La imagen también queda guardada en `resultados/detecciones/`. Si en la foto no está la cédula, el resumen avisa que la medida es **aproximada**.
 
 Lo mismo, directo por terminal (sin el menú):
 
@@ -179,7 +179,7 @@ Para analizar otra foto en el notebook, cambie en la primera celda de código `N
 
 ### Opción 5 — Preguntas POR VOZ sobre una foto
 
-Escriba **5**, ENTER, y el nombre de una foto (p. ej. `cedula_juntas_1.jpeg`). Se analiza la foto, el sistema dice «Listo...» y queda **escuchando**: haga la pregunta en voz alta y espere la respuesta, que se oye por los parlantes y se ve en pantalla. Diga **salir** para terminar (o Ctrl+C). Las opciones **2** y **3** hacen lo mismo después de analizar una foto guardada o una foto nueva del celular, pero hay que presionar **ENTER** antes de hablar (o escribir la pregunta): es lo más seguro en un salón con ruido.
+Escriba **5**, ENTER, y el nombre de una foto (p. ej. `cedula_juntas_1.jpeg`; **solo ENTER** = la más reciente). Se analiza la foto, el sistema dice «Listo...» y queda **escuchando**: haga la pregunta en voz alta y espere la respuesta, que se oye por los parlantes y se ve en pantalla. Diga **salir** para terminar (o Ctrl+C). Las opciones **2** y **3** hacen lo mismo después de analizar una foto guardada o una foto nueva del celular, pero hay que presionar **ENTER** antes de hablar (o escribir la pregunta): es lo más seguro en un salón con ruido.
 
 * Requisitos: micrófono y parlantes (los del portátil sirven) y haber ejecutado `INSTALAR.bat` **con internet** una vez (descarga ~200 MB de modelos de voz; después funciona sin internet).
 * Consejos: hable a 30-50 cm del micrófono, con frases cortas, cuando vea `(escuchando...)`. Si aparece «se oye muy bajo», suba el volumen del micrófono en Windows (Configuración > Sistema > Sonido > Entrada).
@@ -212,13 +212,28 @@ Por voz, con las 306 preguntas de evaluación dichas por una voz sintética, Whi
 
 ### Opción 4 — Las pruebas automáticas
 
-Corre las 63 pruebas (`tests/`). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
+Corre las 67 pruebas (`tests/`, ~3 min). Deben pasar todas (en una copia de GitHub, las que usan las fotos con cédula se saltan).
 
 ---
 
 ## 5. Probar CON el celular (DroidCam)
 
-La cámara del celular se transmite por Wi-Fi al PC. **No se necesita ningún tablero de calibración.** Es opcional: todo lo anterior funciona sin celular.
+La cámara del celular se transmite por Wi-Fi al PC. **No se necesita ningún tablero de calibración.** Es opcional: todo lo anterior funciona sin celular. El celular **solo es la cámara**: las preguntas se hacen hablándole al **micrófono del PC** y el PC responde por sus parlantes.
+
+### Paso a paso: foto con el celular y preguntas por voz (opción 3)
+
+1. **Celular:** abra la app **DroidCam**, con el celular en la **misma red Wi-Fi que el PC**. Deje la app abierta y con la pantalla encendida. Fíjese en la **WiFi IP** que muestra (p. ej. `192.168.1.5`).
+2. **Mesa:** ponga los frutos y la **cédula** al lado (para medir en cm). Sostenga o apoye el celular mirando hacia abajo, con todo dentro de la imagen.
+3. **PC:** doble clic en **`EJECUTAR.bat`** → escriba **3** → ENTER.
+4. Si el celular no responde en 3 segundos (por ejemplo, porque cambió de red y la IP es otra), el programa lo dice y pide la IP: escriba la **WiFi IP** de la app y ENTER. Queda guardada para la próxima vez.
+5. Se abre la **ventana de la cámara** con el video del celular. Haga **clic en ella** y presione **ESPACIO** para tomar la foto. Luego **g** = guardarla (o **r** = repetirla).
+6. En unos segundos aparece el **resumen** en la ventana negra y se abre la **ventana del resultado** (cada fruto numerado, con su madurez y medida). Mírela y ciérrela con **cualquier tecla o la X**.
+7. El PC dice **«Listo. Pregúnteme lo que quiera...»**. Haga clic en la **ventana negra**, presione **ENTER**, haga la pregunta en voz alta (p. ej. «¿cuántas manzanas hay?») y quédese callado un segundo. Aparece «Usted dijo: ...» y el PC responde en voz alta.
+8. Repita el paso 7 con cada pregunta. Para terminar: **ENTER** y diga **«salir»** (o escriba `salir`). Espere el mensaje «Listo: el análisis completo...» y presione una tecla para volver al menú.
+
+Para volver a preguntar después sobre la misma foto: opción **5** (solo hablar) o **2**, y en el nombre de la foto **solo ENTER** (= la más reciente). La foto queda en `data/imagenes/foto_AAAAMMDD_HHMMSS.png` con la cédula tapada, y la imagen del resultado en `resultados/detecciones/`. Estas fotos nuevas **no se suben a GitHub** (`.gitignore`).
+
+**Plan B, sin DroidCam:** tome la foto con la cámara normal del celular, pásela al PC (WhatsApp Web, correo o cable) y guárdela en `data\imagenes` con un nombre que empiece por `cedula_` (p. ej. `cedula_prueba_1.jpg`: así no se sube a GitHub). Luego `EJECUTAR.bat` → opción **2** → solo ENTER.
 
 ### 5.1 Preparar el celular
 
@@ -237,13 +252,11 @@ La cámara del celular se transmite por Wi-Fi al PC. **No se necesita ningún ta
 
 La **IP cambia cada vez que cambia de red** (casa, universidad, zona Wi-Fi del celular). Hay que mirar la que muestra la app **en ese momento**.
 
-**Forma fácil (recomendada): guardar la IP en `celular.txt`.** Abra `celular.txt` con el Bloc de notas, deje **solo la IP** en una línea (sin `http://`) y guarde:
+**No hace falta editar nada:** `EJECUTAR.bat` → opción **3** usa la IP guardada en `celular.txt`. Si el celular no responde (en 3 segundos), **pide la IP** que muestra la app y, si funciona, la guarda en `celular.txt` para la próxima vez. También se puede escribir a mano en `celular.txt` (Bloc de notas), **solo la IP** en una línea, sin `http://`:
 
 ```
 172.27.29.21
 ```
-
-Desde ahí, `EJECUTAR.bat` → opción **3** ya usa esa IP (y la muestra antes de abrir la cámara).
 
 ### 5.3 El comando de la terminal explicado
 
@@ -285,7 +298,7 @@ Y estas dos formas son equivalentes (útiles para una IP puntual sin editar el a
 | **r** | Repetirla |
 | **q** | Cancelar |
 
-Al guardar, el sistema **analiza solo**: imprime el resumen en la terminal, muestra la ventana con los frutos medidos (ciérrela con cualquier tecla) y escribe el análisis completo con gráficas en `AgroVision.ipynb`. La foto queda en `data/imagenes/foto_*.png`.
+Antes de presionar las teclas, haga **clic en la ventana de la cámara** (si no, las teclas van a otra ventana). Al guardar, el sistema **analiza solo**: imprime el resumen en la terminal, muestra la ventana con los frutos medidos (ciérrela con cualquier tecla o con la X) y escribe el análisis completo con gráficas en `AgroVision.ipynb`. La foto queda en `data/imagenes/foto_*.png`.
 
 **Para que los centímetros salgan bien: ponga la cédula junto a los frutos** (o cualquier tarjeta de 8.56 x 5.40 cm), sobre la misma mesa y plana, de preferencia **completa** (se tolera que un fruto le tape una esquina o que la foto salga algo inclinada). La foto se guarda con los datos de la cédula **tapados** (nombre, número, foto y QR); la medida no cambia. Celular mirando hacia abajo (no hace falta una altura fija: la cédula da la escala), frutos completos dentro de la foto, buena luz, fondo liso, frutos separados o apenas tocándose. Se pueden **mezclar frutas** en la misma foto. Sin la cédula, los cm son aproximados (supone el celular a 27 cm de la mesa) y el resumen lo advierte.
 
@@ -332,7 +345,9 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `pip` dice **“No such file or directory … Long Path”** | La carpeta está en una ruta muy larga: muévala al Escritorio o a `C:\AgroVision`, borre `.venv` y repita. |
 | Su Python es muy nuevo/viejo y falla | Instale Python 3.12, borre la carpeta `.venv` y repita `INSTALAR.bat`. |
 | Windows no deja abrir los `.bat` | Clic derecho en el zip → Propiedades → **Desbloquear**; o “Más información → Ejecutar de todas formas”. |
-| “No se pudo abrir la fuente 'celular'” / no llega imagen | 1) La app DroidCam debe estar **abierta y en primer plano**. 2) PC y celular en la **misma Wi-Fi**. 3) La IP de `celular.txt` debe ser **la que muestra la app ahora**. 4) Pruebe la URL en el navegador del PC. |
+| “No llega imagen del celular: ... no responde” | 1) La app DroidCam debe estar **abierta y en primer plano**. 2) PC y celular en la **misma Wi-Fi**. 3) Escriba la IP que muestra la app **ahora** cuando el programa la pida. 4) Pruebe la URL en el navegador del PC. |
+| “... rechazó la conexión” | El celular sí está en la red, pero la app DroidCam está cerrada (o muestra otro puerto): ábrala. |
+| Las teclas (ESPACIO, g) no hacen nada | Haga **clic en la ventana de la cámara** primero. Para hablar, en cambio, haga clic en la **ventana negra** y presione ENTER. |
 | En la Wi-Fi de la universidad no conecta | Esas redes suelen aislar los dispositivos entre sí. Active la **zona Wi-Fi (hotspot) del celular**, conecte el PC a ella y use la IP que muestre DroidCam. |
 | Funciona una vez y luego no | DroidCam acepta **un solo cliente**: cierre `tomar_foto.py`, el navegador con el video y DroidCam Client antes de abrir otra cosa. |
 | El firewall de Windows pregunta algo | Permita Python en **redes privadas**. |
@@ -348,7 +363,7 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | Ruta | Contenido |
 |------|-----------|
 | `INSTALAR.bat`, `EJECUTAR.bat` | Instalación y menú con doble clic |
-| `celular.txt` | **IP del celular (DroidCam)** — lo único que se edita al cambiar de red |
+| `celular.txt` | **IP del celular (DroidCam)**: la opción 3 la pide y la guarda sola cuando cambia de red |
 | `AgroVision.ipynb` | Notebook principal (análisis completo con gráficas) |
 | `AgroVision_resultados.html` | El mismo notebook ya ejecutado, para verlo sin instalar |
 | `INSTALACION_Y_USO.md` | Esta guía |
@@ -361,5 +376,5 @@ Para cada foto se ve una ventana con las cajas propuestas y en la terminal se re
 | `data/anotaciones_cajas.csv` | Cajas de cada fruto anotado (y de objetos que no son fruto) con su fruta y madurez |
 | `modelos/` | Reconocedor de frutas entrenado y caché de objetos medidos |
 | `resultados/` | Imágenes y CSV generados por el análisis |
-| `tests/` | 63 pruebas automáticas (14 de las preguntas en lenguaje natural y 9 de la voz) |
+| `tests/` | 67 pruebas automáticas (14 de las preguntas en lenguaje natural, 9 de la voz y 4 del flujo con el celular) |
 | `README.md`, `PROGRESO.md` | Documentación técnica completa y bitácora del proyecto |

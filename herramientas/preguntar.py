@@ -8,6 +8,7 @@ maduro?", "¿cuál debo comer primero?", "resume la foto"...
     .\.venv\Scripts\python herramientas/preguntar.py cedula_juntas_1.jpeg --voz            # ENTER y hablar
     .\.venv\Scripts\python herramientas/preguntar.py cedula_juntas_1.jpeg --manos-libres   # solo hablar
     .\.venv\Scripts\python herramientas/preguntar.py cedula_juntas_1.jpeg                  # escribiendo
+    .\.venv\Scripts\python herramientas/preguntar.py ultima --voz       # la foto más reciente (p. ej. la recién tomada)
     .\.venv\Scripts\python herramientas/preguntar.py cedula_juntas_1.jpeg -p "¿cuántas manzanas hay?" -p "¿y cuánto miden?"
 
 Por voz: se pregunta al micrófono y el sistema responde en voz alta (y en pantalla). Con
@@ -31,7 +32,8 @@ from agrovision import config as cfg, consultas, resumen   # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Preguntas en lenguaje natural (texto o voz) sobre una foto")
-    ap.add_argument("foto", nargs="?", help="ruta de la foto, o solo el nombre si está en data/imagenes")
+    ap.add_argument("foto", nargs="?",
+                    help="ruta de la foto, el nombre si está en data/imagenes, o «ultima» (la más reciente)")
     ap.add_argument("-p", "--pregunta", action="append", default=[], help="pregunta (se puede repetir)")
     ap.add_argument("--voz", action="store_true", help="preguntar hablando (ENTER y hablar) y oír la respuesta")
     ap.add_argument("--manos-libres", action="store_true", help="por voz, escuchando sin parar")
@@ -39,8 +41,6 @@ def main() -> int:
     ap.add_argument("--dispositivos", action="store_true", help="listar los micrófonos y salir")
     ap.add_argument("--sin-resumen", action="store_true", help="no imprimir el resumen del análisis")
     a = ap.parse_args()
-    if not a.foto and not a.dispositivos:
-        ap.error("falta la foto (p. ej. cedula_juntas_1.jpeg)")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     if a.dispositivos:
@@ -54,10 +54,8 @@ def main() -> int:
     if a.microfono:
         from agrovision import voz
         voz.MICROFONO = voz.elegir_microfono(a.microfono)
-    ruta = Path(a.foto)
-    if not ruta.exists():
-        ruta = cfg.ruta_imagen(a.foto)
-    if not ruta.exists():
+    ruta = cfg.resolver_foto(a.foto or "ultima")          # sin foto: la más reciente
+    if not ruta.is_file():
         print(f"No existe la foto '{a.foto}'. Disponibles en data/imagenes:")
         for p in cfg.listar_imagenes(cfg.DIR_IMAGENES):
             print("  ", p.name)

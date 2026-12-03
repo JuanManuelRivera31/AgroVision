@@ -1,5 +1,9 @@
 r"""Toma una foto con el celular (DroidCam) y la guarda en data/imagenes/.
 
+Usa la IP guardada en celular.txt. Si el celular no responde (en otra red WiFi la IP
+cambia), lo dice en unos segundos y pide la IP que muestra la app; la que funciona
+queda guardada para la próxima vez.
+
 ESPACIO toma la foto; se ve congelada y se elige: g / ENTER = guardar,
 r = repetir. Al guardar, el análisis (reconocer la fruta, contar, madurez, tamaño)
 se ejecuta SOLO en AgroVision.ipynb y los resultados quedan escritos en el
@@ -10,7 +14,7 @@ Con --sin-notebook solo se guarda la foto.
 Uso desde la raíz del proyecto:
 
     .\.venv\Scripts\python herramientas/tomar_foto.py
-    .\.venv\Scripts\python herramientas/tomar_foto.py http://IP_DEL_CELULAR:4747/video
+    .\.venv\Scripts\python herramientas/tomar_foto.py 192.168.1.5    # IP que muestra DroidCam
     .\.venv\Scripts\python herramientas/tomar_foto.py 1        # DroidCam Client (cámara 1)
     .\.venv\Scripts\python herramientas/tomar_foto.py --preguntar   # y luego preguntas en español
     .\.venv\Scripts\python herramientas/tomar_foto.py --voz         # y luego preguntas POR VOZ
@@ -55,17 +59,40 @@ def analizar_en_notebook(nombre_foto: str, notebook: Path | None = None) -> Path
     return notebook
 
 
-def _mostrar(imagen, nombre: str) -> None:
-    """Ventana con los frutos separados y medidos; se cierra con cualquier tecla."""
-    import cv2
-    ventana = "AgroVision - resultado (cualquier tecla para cerrar)"
-    f = 1100 / imagen.shape[1]
-    cv2.imshow(ventana, cv2.resize(imagen, None, fx=f, fy=f))
-    cv2.setWindowProperty(ventana, cv2.WND_PROP_TOPMOST, 1)
-    print(f"Imagen del resultado: resultados/detecciones/{nombre} (cierre la ventana para seguir)")
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
-    cv2.waitKey(1)
+def _mostrar(imagen, ruta: Path) -> None:
+    """Ventana con los frutos separados y medidos; se cierra con cualquier tecla o con la X."""
+    from agrovision.captura import mostrar_ventana
+    print(f"\nImagen del resultado guardada en: {ruta}")
+    print("Mírela y ciérrela (cualquier tecla o la X) para pasar a las preguntas.")
+    mostrar_ventana(imagen, "AgroVision - resultado (cualquier tecla para cerrar)")
+
+
+def _foto_del_celular(origen_texto: str | None, entrada=input) -> tuple[Path | None, bool]:
+    """Abre DroidCam y toma la foto. Si el celular no responde, pide otra IP y reintenta.
+
+    Devuelve (ruta de la foto o None si se canceló, True si se pudo conectar).
+    """
+    origen = cfg.normalizar_origen(origen_texto) if origen_texto else cfg.ORIGEN_CELULAR
+    while True:
+        print(f"Conectando con el celular ({origen})...")
+        try:
+            ruta = tomar_foto(origen, cfg.DIR_IMAGENES)
+        except (RuntimeError, TimeoutError) as e:
+            print(f"\nNo llega imagen del celular: {e}.")
+            print("Revise: la app DroidCam abierta y con la pantalla encendida, el celular en la MISMA red WiFi")
+            print("que este PC, y la IP: es la que la app muestra como «WiFi IP» (p. ej. 192.168.1.5).")
+            try:
+                texto = entrada("Escriba la IP que muestra DroidCam (o solo ENTER para cancelar): ").strip()
+            except EOFError:
+                texto = ""
+            if not texto:
+                return None, False
+            origen_texto, origen = texto, cfg.normalizar_origen(texto)
+            continue
+        if origen_texto and isinstance(origen, str) and origen != cfg.ORIGEN_CELULAR:   # solo IPs
+            cfg.guardar_origen_celular(origen_texto)
+            print(f"(IP guardada en celular.txt para la próxima vez: {origen_texto})")
+        return ruta, True
 
 
 def main() -> int:
@@ -76,23 +103,20 @@ def main() -> int:
                     help="después del resumen, hacer preguntas en lenguaje natural sobre la foto")
     ap.add_argument("--voz", action="store_true",
                     help="después del resumen, preguntas POR VOZ (ENTER y hablar; responde en voz alta)")
-    ap.add_argument("origen", nargs="?", default=cfg.ORIGEN_CELULAR, help="índice de cámara o URL")
+    ap.add_argument("origen", nargs="?",
+                    help="IP que muestra DroidCam, URL o índice de cámara (por defecto, la de celular.txt)")
     a = ap.parse_args()
     if a.solo_notebook:                                 # proceso hijo: solo ejecuta el notebook
         analizar_en_notebook(a.solo_notebook)
         return 0
-    origen = cfg.normalizar_origen(a.origen)           # acepta IP suelta, URL o índice
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     cfg.crear_estructura()
-    try:
-        ruta = tomar_foto(origen, cfg.DIR_IMAGENES)
-    except (RuntimeError, TimeoutError) as e:
-        print(f"No llega imagen del celular: {e}")
-        print("Con la app DroidCam abierta, use una de estas dos opciones:")
-        print("  1) Si la IP de la app cambió, escríbala en celular.txt (o pásela: herramientas/tomar_foto.py 192.168.1.5)")
-        print("  2) Con DroidCam Client en el PC (Start): herramientas/tomar_foto.py 1")
+    ruta, conecto = _foto_del_celular(a.origen)
+    if not conecto:
+        print("No se tomó la foto. Con DroidCam Client instalado en el PC (Start) también sirve: "
+              "herramientas/tomar_foto.py 1")
         return 1
     if ruta is None:
         print("Cancelado: no se guardó ninguna foto.")
@@ -112,7 +136,7 @@ def main() -> int:
         analisis = resumen.analizar_foto(ruta)
         print(resumen.texto_resumen(analisis))
         resumen.guardar_resumen(analisis)
-        _mostrar(resumen.imagen_resultado(analisis), resumen.guardar_imagen_resultado(analisis).name)
+        _mostrar(resumen.imagen_resultado(analisis), resumen.guardar_imagen_resultado(analisis))
         if a.voz:                                       # mientras tanto el notebook se sigue escribiendo
             from agrovision import consultas, voz
             voz.conversar_por_voz(consultas.Resultados.desde_analisis(analisis))
